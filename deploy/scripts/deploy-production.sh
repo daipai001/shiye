@@ -180,5 +180,5 @@ wait_http "http://$DB_HOST:${ADMIN_WEB_PORT##*:}/" "admin-web"
 
 echo "[deploy] done"
 echo "  user-web : http://${USER_WEB_PORT##*:} (宝塔反代 https://${DOMAIN:-shiye.myhyw.asia})"
-echo "  admin-web: http://${ADMIN_WEB_PORT##*:} (宝塔反代 https://admin.${DOMAIN:-shiye.myhyw.asia})"
+echo "  admin-web: http://${ADMIN_WEB_PORT##*:} (宝塔反代 https://${ADMIN_DOMAIN:-admin.myhyw.asia})"
 echo "  下一步：在宝塔创建两个站点并反代到上面的 127.0.0.1 端口，申请 SSL。"
