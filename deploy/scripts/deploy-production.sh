@@ -154,8 +154,12 @@ fi
 if [ "${BUILD_IMAGES:-true}" = "true" ]; then
   "${COMPOSE[@]}" up -d --build "${SERVICES[@]}"
 else
-  echo "[deploy] pull prebuilt images"
-  "${COMPOSE[@]}" pull "${SERVICES[@]}"
+  if [ "${PULL_IMAGES:-true}" = "true" ]; then
+    echo "[deploy] pull prebuilt images"
+    "${COMPOSE[@]}" pull "${SERVICES[@]}"
+  else
+    echo "[deploy] skip image pull (PULL_IMAGES=false)"
+  fi
   "${COMPOSE[@]}" up -d "${SERVICES[@]}"
 fi
 
