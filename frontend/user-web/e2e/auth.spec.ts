@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+test.describe.configure({ mode: 'serial' })
+
 test.describe('auth page', () => {
   test('desktop shows brand narrative and login card', async ({ page }) => {
     await page.goto('/login')
