@@ -43,4 +43,31 @@ test.describe('business flow', () => {
     await expect(usedTokens).toBeVisible()
     await expect(usedTokens).not.toHaveText('0')
   })
+
+  test('export data and delete account', async ({ page }) => {
+    const email = `account-e2e-${Date.now()}-${Math.floor(Math.random() * 10000)}@shiye.local`
+    const password = 'E2ePassword123'
+
+    await page.goto('/login')
+    await page.getByRole('button', { name: '注册', exact: true }).click()
+    await page.getByPlaceholder('怎么称呼你（可留空）').fill('Account E2E')
+    await page.getByPlaceholder('you@example.com').fill(email)
+    await page.getByPlaceholder('至少 8 位').fill(password)
+    await page.getByPlaceholder('再输入一次').fill(password)
+    await page.locator('button.submit').click()
+    await expect(page).toHaveURL(/\/library/, { timeout: 20_000 })
+
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { name: '数据与账号' })).toBeVisible()
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', { name: '导出 ZIP' }).click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/^shiye-export-\d{4}-\d{2}-\d{2}\.zip$/)
+
+    await page.getByRole('button', { name: '注销账号' }).click()
+    await page.getByPlaceholder('当前密码').fill(password)
+    await page.getByRole('button', { name: '永久注销' }).click()
+    await expect(page).toHaveURL(/\/login/, { timeout: 20_000 })
+  })
 })

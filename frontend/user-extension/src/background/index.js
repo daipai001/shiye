@@ -5,7 +5,7 @@ const DEFAULTS = {
   ballEnabled: true,
   defaultMode: 'LIBRARY',
   defaultScope: 'ALL',
-  apiBaseUrl: 'http://localhost:18080/api/v1',
+  apiBaseUrl: 'https://shiye.myhyw.asia/api/v1',
   autoSyncEnabled: false,
   autoSyncFolder: null,
   shiyeAccessToken: '',

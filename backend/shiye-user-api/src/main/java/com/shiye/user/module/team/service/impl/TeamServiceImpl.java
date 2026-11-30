@@ -21,6 +21,7 @@ import com.shiye.user.module.team.domain.vo.TeamInviteVO;
 import com.shiye.user.module.team.domain.vo.TeamMemberVO;
 import com.shiye.user.module.team.domain.vo.TeamQuota;
 import com.shiye.user.module.team.domain.vo.TeamVO;
+import com.shiye.user.module.team.mapper.TeamAuditLogMapper;
 import com.shiye.user.module.team.mapper.TeamInviteMapper;
 import com.shiye.user.module.team.mapper.TeamMapper;
 import com.shiye.user.module.team.mapper.TeamMemberMapper;
@@ -53,6 +54,7 @@ public class TeamServiceImpl implements TeamService {
     private final TeamMapper teamMapper;
     private final TeamMemberMapper memberMapper;
     private final TeamInviteMapper inviteMapper;
+    private final TeamAuditLogMapper auditLogMapper;
     private final AuthService authService;
     private final EmailTokenService emailTokenService;
     private final TeamAuditService auditService;
@@ -60,12 +62,14 @@ public class TeamServiceImpl implements TeamService {
     public TeamServiceImpl(TeamMapper teamMapper,
                            TeamMemberMapper memberMapper,
                            TeamInviteMapper inviteMapper,
+                           TeamAuditLogMapper auditLogMapper,
                            AuthService authService,
                            EmailTokenService emailTokenService,
                            TeamAuditService auditService) {
         this.teamMapper = teamMapper;
         this.memberMapper = memberMapper;
         this.inviteMapper = inviteMapper;
+        this.auditLogMapper = auditLogMapper;
         this.authService = authService;
         this.emailTokenService = emailTokenService;
         this.auditService = auditService;
@@ -348,6 +352,19 @@ public class TeamServiceImpl implements TeamService {
     @Override
     public boolean isMember(long userId, long teamId) {
         return memberMapper.findActive(teamId, userId) != null;
+    }
+
+    @Override
+    public boolean ownsAnyTeam(long userId) {
+        return teamMapper.countActiveOwnedByUser(userId) > 0;
+    }
+
+    @Override
+    @Transactional
+    public void removeAllMemberships(long userId) {
+        inviteMapper.deleteByInviter(userId);
+        auditLogMapper.deleteByOperator(userId);
+        memberMapper.deleteByUser(userId);
     }
 
     @Override

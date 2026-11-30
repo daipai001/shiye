@@ -12,4 +12,6 @@ public interface ChunkVectorStore {
     void removeFromTeam(long teamId, long chunkId);
 
     void clearTeam(long teamId);
+
+    void clearUser(long userId);
 }

@@ -1,8 +1,15 @@
 name: shiye
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mysql:
     restart: unless-stopped
+    logging: *default-logging
     image: mysql:8.4
     container_name: shiye-mysql
     environment:
@@ -26,6 +33,7 @@ services:
 
   redis:
     restart: unless-stopped
+    logging: *default-logging
     image: redis/redis-stack-server:7.4.0-v8
     container_name: shiye-redis
     ports:
@@ -40,6 +48,7 @@ services:
 
   user-api:
     restart: unless-stopped
+    logging: *default-logging
     image: ${IMAGE_PREFIX:-shiye}/shiye-user-api:${IMAGE_TAG:-latest}
     build:
       context: ../backend/shiye-user-api
@@ -52,6 +61,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-root}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      JAVA_TOOL_OPTIONS: ${USER_API_JAVA_OPTS:--Xms128m -Xmx512m -XX:MaxMetaspaceSize=256m}
       USER_JWT_SECRET: ${USER_JWT_SECRET:-dev-user-secret-change-me-32-bytes-minimum}
       # 只信任 Docker 网段内的 nginx；生产请同时限制 API 端口不对外暴露
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
@@ -143,6 +153,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@shiye.local}
       MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_SSL_ENABLED: ${MAIL_SSL_ENABLED:-false}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:15173}
     ports:
       - "${USER_API_PORT:-18080}:18080"
@@ -156,6 +167,7 @@ services:
 
   admin-api:
     restart: unless-stopped
+    logging: *default-logging
     image: ${IMAGE_PREFIX:-shiye}/shiye-admin-api:${IMAGE_TAG:-latest}
     build:
       context: ../backend/shiye-admin-api
@@ -166,6 +178,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-root}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      JAVA_TOOL_OPTIONS: ${ADMIN_API_JAVA_OPTS:--Xms128m -Xmx512m -XX:MaxMetaspaceSize=256m}
       ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:-dev-admin-secret-change-me-32-bytes-minimum}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
       ADMIN_RATE_LIMIT_PER_MINUTE: ${ADMIN_RATE_LIMIT_PER_MINUTE:-60}
@@ -207,6 +220,7 @@ services:
 
   user-web:
     restart: unless-stopped
+    logging: *default-logging
     image: ${IMAGE_PREFIX:-shiye}/shiye-user-web:${IMAGE_TAG:-latest}
     build:
       context: ../frontend/user-web
@@ -218,6 +232,7 @@ services:
 
   admin-web:
     restart: unless-stopped
+    logging: *default-logging
     image: ${IMAGE_PREFIX:-shiye}/shiye-admin-web:${IMAGE_TAG:-latest}
     build:
       context: ../frontend/admin-web
@@ -229,6 +244,8 @@ services:
 
   alertmanager:
     restart: unless-stopped
+    logging: *default-logging
+    profiles: ["monitoring"]
     image: prom/alertmanager:v0.28.1
     container_name: shiye-alertmanager
     entrypoint: ["/bin/sh", "-c"]
@@ -248,6 +265,7 @@ services:
       - "${ALERTMANAGER_PORT:-9093}:9093"
 
   webhook-sink:
+    logging: *default-logging
     image: python:3.12-alpine
     container_name: shiye-webhook-sink
     command: ["python", "/sink/webhook-sink.py", "19090"]
@@ -259,6 +277,8 @@ services:
 
   prometheus:
     restart: unless-stopped
+    logging: *default-logging
+    profiles: ["monitoring"]
     image: prom/prometheus:v2.55.1
     container_name: shiye-prometheus
     command:

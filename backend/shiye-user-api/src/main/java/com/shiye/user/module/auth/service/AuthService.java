@@ -31,6 +31,10 @@ public interface AuthService {
 
     void changePassword(long userId, UserPasswordUpdateRequest request);
 
+    void verifyPassword(long userId, String password);
+
+    void deleteUser(long userId);
+
     UserQuotaVO quota(long userId);
 
     void requestEmailVerification(long userId);

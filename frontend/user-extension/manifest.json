@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "拾页 ShiYe",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "把收藏夹变成可对话的知识库，支持书签导入、资料库问答和当前页问答。",
   "permissions": ["bookmarks", "storage", "activeTab", "scripting"],
-  "host_permissions": ["http://localhost:18080/*", "http://127.0.0.1:18080/*"],
+  "host_permissions": ["https://shiye.myhyw.asia/*", "http://localhost:18080/*", "http://127.0.0.1:18080/*"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "src/background/index.js"

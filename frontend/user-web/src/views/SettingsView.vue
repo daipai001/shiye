@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../api/client'
 import type { ApiResult, BookmarkFolder, PluginSettings, Tag, UserSummary } from '../api/types'
 import { useAuthStore } from '../stores/auth'
@@ -14,6 +14,8 @@ const savingProfile = ref(false)
 const savingPassword = ref(false)
 const resendingVerification = ref(false)
 const savingPlugin = ref(false)
+const exporting = ref(false)
+const deleting = ref(false)
 
 const profile = ref<UserSummary | null>(null)
 const displayName = ref('')
@@ -118,6 +120,55 @@ async function changePassword() {
     ElMessage.error('修改密码失败，请检查原密码')
   } finally {
     savingPassword.value = false
+  }
+}
+
+async function exportData() {
+  exporting.value = true
+  try {
+    const response = await api.get('/account/export', { responseType: 'blob' })
+    const blob = new Blob([response.data], { type: 'application/zip' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `shiye-export-${new Date().toISOString().slice(0, 10)}.zip`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success('数据已导出')
+  } catch {
+    ElMessage.error('导出失败，请稍后重试')
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function deleteAccount() {
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '注销会永久删除账号、资料、会话、上传文件和用量明细，且无法恢复。请输入当前密码确认。',
+      '注销账号',
+      {
+        inputType: 'password',
+        inputPlaceholder: '当前密码',
+        confirmButtonText: '永久注销',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: (input) => (input ? true : '请输入密码'),
+      },
+    )
+    deleting.value = true
+    await api.post('/account/delete', { password: value })
+    auth.clear()
+    ElMessage.success('账号已注销')
+    router.push('/login')
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error('注销失败，请确认密码；如仍是团队 OWNER，请先转让或解散团队')
+    }
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -229,6 +280,34 @@ onMounted(load)
           </div>
         </div>
         <p class="hint">修改密码后所有 refresh token 会失效，需要重新登录。</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">DATA & ACCOUNT</div>
+            <h2>数据与账号</h2>
+          </div>
+        </div>
+        <div class="account-action">
+          <div>
+            <strong>导出我的数据</strong>
+            <p>下载 ZIP：账户资料、资料库正文、会话与引用、团队身份、上传文件元数据和用量明细。</p>
+          </div>
+          <el-button :loading="exporting" @click="exportData">导出 ZIP</el-button>
+        </div>
+        <div class="account-action danger">
+          <div>
+            <strong>注销账号</strong>
+            <p>永久删除账号和个人数据，所有设备退出登录。团队 OWNER 需先转让或解散团队。</p>
+          </div>
+          <el-button type="danger" plain :loading="deleting" @click="deleteAccount">注销账号</el-button>
+        </div>
+        <p class="hint">
+          注销保留不含个人身份的全站/团队聚合用量、管理员审计和备份，按保留策略自然过期。
+          查看 <router-link to="/privacy">隐私政策</router-link> 和
+          <router-link to="/terms">服务条款</router-link>。
+        </p>
       </section>
 
       <section class="panel">
@@ -374,6 +453,32 @@ onMounted(load)
 }
 .verify-row .el-input {
   flex: 1;
+}
+.account-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.account-action:first-of-type {
+  border-top: none;
+}
+.account-action strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.account-action p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+  margin: 0;
+  max-width: 560px;
+}
+.account-action.danger strong {
+  color: #b42318;
 }
 @media (max-width: 760px) {
   .form-grid {

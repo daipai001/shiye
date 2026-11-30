@@ -231,7 +231,7 @@ async function submit() {
             <span>邀请码</span>
             <div class="input-wrap">
               <i aria-hidden="true">#</i>
-              <input v-model="invitationCode" type="text" maxlength="64" placeholder="如需邀请码请填写" />
+              <input v-model="invitationCode" type="text" maxlength="64" placeholder="当前内测必填，请向管理员获取" />
             </div>
           </label>
 
@@ -245,13 +245,19 @@ async function submit() {
         </form>
 
         <p v-if="mode === 'register'" class="note">
-          注册即送 <b>20 万 tokens / 月</b> 试用额度。系统只有一个管理员，其他账号为普通用户。
+          当前为邀请制内测，注册需填写邀请码；注册即送 <b>20 万 tokens / 月</b> 试用额度。
         </p>
         <p v-else class="note">
           悬浮球需要登录后使用。未登录时点击悬浮球，会引导你生成一次性授权码。
         </p>
 
-        <p class="terms">登录即表示同意服务条款和隐私政策 · 数据仅存于你的服务端</p>
+        <p class="terms">
+          登录即表示同意
+          <router-link to="/terms">服务条款</router-link>
+          和
+          <router-link to="/privacy">隐私政策</router-link>
+          · 资料存储在你的服务端；问答时必要片段会发送给 AI 服务商
+        </p>
       </div>
     </section>
 
@@ -826,6 +832,12 @@ async function submit() {
   text-align: center;
   color: var(--faint);
   font-size: 9.5px;
+  line-height: 1.7;
+}
+.terms a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @keyframes auroraDrift {

@@ -1,6 +1,7 @@
 package com.shiye.user.module.auth.mapper;
 
 import com.shiye.user.module.auth.domain.entity.UserEntity;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -75,4 +76,7 @@ public interface UserMapper {
             WHERE id = #{id} AND deleted_at IS NULL
             """)
     int markEmailVerified(@Param("id") long id);
+
+    @Delete("DELETE FROM users WHERE id = #{id}")
+    int deleteById(@Param("id") long id);
 }

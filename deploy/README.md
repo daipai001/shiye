@@ -2,6 +2,12 @@
 
 > 当前生产服务器已有宝塔和 `offerdesk` 项目，请优先阅读 `deploy/BT-PANEL.md`：拾页使用独立 Compose 项目、`shiye-*` 容器和 `myhyw.asia` 子域名（`shiye` / `admin` / `panel`），避免端口/容器冲突。
 
+## 生产运维
+
+- SMTP：`docs/smtp-setup.md`
+- 备份/恢复演练/监控/ACR：`docs/ops-hardening-2026-12-01.md`
+- 生产记录：`docs/production-2026-11-30.md`
+
 ## 数据库迁移
 
 - 新库：执行 `deploy/sql/schema.sql`，再执行 `deploy/sql/seed.sql`。

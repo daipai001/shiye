@@ -8,7 +8,7 @@ const version = document.getElementById('version')
 version.textContent = `v${chrome.runtime.getManifest().version}`
 
 chrome.storage.local.get(
-  { ballEnabled: true, apiBaseUrl: 'http://localhost:18080/api/v1', shiyeUser: null },
+  { ballEnabled: true, apiBaseUrl: 'https://shiye.myhyw.asia/api/v1', shiyeUser: null },
   (settings) => {
     ballEnabled.checked = settings.ballEnabled
     userLine.textContent = settings.shiyeUser?.email
@@ -27,7 +27,7 @@ openOptions.addEventListener('click', () => {
 
 openWeb.addEventListener('click', async () => {
   const { apiBaseUrl } = await chrome.storage.local.get({
-    apiBaseUrl: 'http://localhost:18080/api/v1',
+    apiBaseUrl: 'https://shiye.myhyw.asia/api/v1',
   })
   try {
     window.open(new URL(apiBaseUrl).origin, '_blank', 'noopener')
@@ -38,7 +38,7 @@ openWeb.addEventListener('click', async () => {
 
 checkBackend.addEventListener('click', async () => {
   const { apiBaseUrl } = await chrome.storage.local.get({
-    apiBaseUrl: 'http://localhost:18080/api/v1',
+    apiBaseUrl: 'https://shiye.myhyw.asia/api/v1',
   })
   checkBackend.textContent = '检查中…'
   try {

@@ -6,6 +6,7 @@ import com.shiye.user.module.team.domain.dto.TeamMemberAddRequest;
 import com.shiye.user.module.team.domain.dto.TeamMemberUpdateRequest;
 import com.shiye.user.module.team.domain.entity.TeamEntity;
 import com.shiye.user.module.team.domain.entity.TeamMemberEntity;
+import com.shiye.user.module.team.mapper.TeamAuditLogMapper;
 import com.shiye.user.module.team.mapper.TeamInviteMapper;
 import com.shiye.user.module.team.mapper.TeamMapper;
 import com.shiye.user.module.team.mapper.TeamMemberMapper;
@@ -27,11 +28,13 @@ class TeamServiceImplTest {
     private final TeamMapper teamMapper = mock(TeamMapper.class);
     private final TeamMemberMapper memberMapper = mock(TeamMemberMapper.class);
     private final TeamInviteMapper inviteMapper = mock(TeamInviteMapper.class);
+    private final TeamAuditLogMapper auditLogMapper = mock(TeamAuditLogMapper.class);
     private final AuthService authService = mock(AuthService.class);
     private final EmailTokenService emailTokenService = mock(EmailTokenService.class);
     private final TeamAuditService auditService = mock(TeamAuditService.class);
     private final TeamServiceImpl service = new TeamServiceImpl(
-            teamMapper, memberMapper, inviteMapper, authService, emailTokenService, auditService);
+            teamMapper, memberMapper, inviteMapper, auditLogMapper,
+            authService, emailTokenService, auditService);
 
     @Test
     void ownerCannotLeaveTeam() {

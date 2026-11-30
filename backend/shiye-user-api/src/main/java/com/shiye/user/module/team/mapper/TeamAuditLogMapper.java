@@ -35,4 +35,7 @@ public interface TeamAuditLogMapper {
             """)
     int deleteBefore(@Param("before") LocalDateTime before,
                      @Param("limit") int limit);
+
+    @Delete("DELETE FROM team_audit_logs WHERE operator_id = #{userId}")
+    int deleteByOperator(@Param("userId") long userId);
 }

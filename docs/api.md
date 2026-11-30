@@ -477,6 +477,49 @@ admin-web → POST /admin/api/v1/auth/login
 
 ---
 
+#### GET `/account/export`
+
+**认证**：用户
+
+**响应**：`application/zip` 附件，文件名 `shiye-export-YYYY-MM-DD.zip`。
+
+ZIP 内容：
+
+| 文件 | 说明 |
+|---|---|
+| `export.json` | 账户资料、资料库（含正文/摘要/标签/文件夹）、会话与消息/引用、团队身份、上传文件元数据、插件偏好 |
+| `usage.csv` | 该用户全部 AI 用量明细（与 `/usage/export` 同格式） |
+| `README.txt` | 导出说明和字段解释 |
+
+> 不导出密码哈希、refresh token、API Key。导出为实时生成，数据量大时可能耗时较长。
+
+**错误**：40101
+
+---
+
+#### POST `/account/delete`
+
+**认证**：用户
+
+**请求**
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `password` | string | 是 | 当前密码，用于二次确认 |
+
+**响应**：`null`。成功后账户和全部个人数据被删除，所有 refresh token 失效。
+
+**行为**
+
+- 用户仍是任一 ACTIVE 团队 OWNER 时返回 `40901`，需先转让所有权或解散团队。
+- 删除个人资料、切片、向量、上传文件、书签、会话/消息/引用、用量明细、插件偏好、评测数据、团队关系和邀请。
+- 保留不含个人身份的全站/团队聚合用量、管理员审计日志（默认 180 天）和备份（默认 14 天）。
+- 该操作不可恢复。
+
+**错误**：40001、40101、40901
+
+---
+
 #### GET `/users/me/plugin-settings`
 
 **认证**：用户
@@ -2155,7 +2198,7 @@ admin-web → POST /admin/api/v1/auth/login
 | 03 | 文章详情 | `GET /articles/{id}`、`GET /articles/{id}/chunks`、`POST /articles/{id}/reindex` |
 | 04 | 问答 | `POST /chat/stream`、`GET /conversations`、`GET /conversations/{id}/messages` |
 | 05 | 用量 | `GET /usage/summary`、`GET /usage/records`、`GET /usage/quota` |
-| 06 | 设置 | `GET/PUT /users/me/plugin-settings`、`PATCH /users/me`、`POST /users/me/password` |
+| 06 | 设置 | `GET/PUT /users/me/plugin-settings`、`PATCH /users/me`、`POST /users/me/password`、`GET /account/export`、`POST /account/delete` |
 | 07 | 管理后台-总览 | `GET /admin/api/v1/overview` |
 | 08 | 管理后台-用量 | `GET /admin/api/v1/usage`、`GET /admin/api/v1/usage/export` |
 | 09 | 管理后台-用户与配额 | `GET /admin/api/v1/users`、`PUT /admin/api/v1/users/{id}/status`、`PUT /admin/api/v1/users/{id}/quota`、`PUT /admin/api/v1/users/{id}/password` |
@@ -2183,6 +2226,7 @@ admin-web → POST /admin/api/v1/auth/login
 |---|---|---|---|
 | `/api/v1/auth/*` | 部分公开 | 禁止 | — |
 | `/api/v1/users/me/*` | 允许 | 禁止 | 当前用户 |
+| `/api/v1/account/*` | 允许 | 禁止 | 当前用户 |
 | `/api/v1/bookmark-*` | 允许 | 禁止 | user_id |
 | `/api/v1/articles/*` | 允许 | 禁止 | user_id |
 | `/api/v1/chat/*` | 允许 | 禁止 | user_id |

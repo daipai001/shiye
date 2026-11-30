@@ -1,7 +1,7 @@
 const HOST_ID = 'shiye-floating-host'
 const DEFAULTS = {
   ballEnabled: true,
-  apiBaseUrl: 'http://localhost:18080/api/v1',
+  apiBaseUrl: 'https://shiye.myhyw.asia/api/v1',
   shiyeAccessToken: '',
   shiyeRefreshToken: '',
   shiyeUser: null,
