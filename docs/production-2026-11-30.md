@@ -33,7 +33,8 @@
 
 - 用户注册 → 上传 Markdown → 真实 AI 问答：3 条引用，`done`，无 error；usage 2519 tokens / ¥0.003452。
 - 管理端 API 登录：200。
-- HTTPS：用户端/管理端 200，HTTP 301 到 HTTPS。
+- 真实客户端 IP：修复 `TRUSTED_PROXIES` 未传入容器的问题后，外网注册在 `refresh_tokens.ip` 记录为客户端公网 IP（`183.6.68.81`），不再记录 Docker 网关地址。
+- HTTPS：用户端/管理端/面板 200，HTTP 301 到 HTTPS。
 - 宝塔面板：`https://panel.myhyw.asia/login` 已通过 Nginx 反代到 `127.0.0.1:8888`，浏览器可正常打开（面板会拦截 curl 的 User-Agent，浏览器不受影响）。
 - OCR：本地 OCR 镜像用 3 份真实 PDF 验证通过（见 `docs/ocr-test-2026-11-30.md`）；生产已启用，并用“27 届各学院拍摄时间表”验证：12.1s、READY、3181 字符。
 - 备份：`/opt/shiye/backups`，每日 04:15 通过 `/etc/cron.d/shiye-backup` 执行。
