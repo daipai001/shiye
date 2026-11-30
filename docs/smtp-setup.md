@@ -20,7 +20,7 @@
 | 类型 | 主机记录 | 记录值 | 说明 |
 |---|---|---|---|
 | TXT | `@` | `v=spf1 include:spf1.dm.aliyun.com -all` | 授权 DirectMail 发信 |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:dmarc@myhyw.asia; fo=1` | 先观察，稳定后可改 `p=quarantine` |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:1360555405@qq.com; fo=1` | 先观察，稳定后可改 `p=quarantine` |
 | TXT | 控制台给出的 DKIM 主机记录 | 控制台给出的完整 DKIM 值 | 必须原样复制 |
 | TXT | 控制台给出的域名验证记录 | 控制台给出的值 | 域名所有权验证 |
 
