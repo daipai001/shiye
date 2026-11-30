@@ -69,7 +69,9 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
 
 ## 5. 宝塔反向代理
 
-仓库已提供可直接使用的模板：`deploy/nginx/shiye.myhyw.asia.conf`、`deploy/nginx/admin.myhyw.asia.conf`。如果不想在宝塔里点站点，可以用 `acme.sh` 申请证书后把这两个文件放入 `/www/server/panel/vhost/nginx/` 并 reload。下面仍是宝塔 UI 的做法。
+仓库已提供可直接使用的模板：`deploy/nginx/shiye.myhyw.asia.conf`、`deploy/nginx/admin.myhyw.asia.conf`、`deploy/nginx/panel.myhyw.asia.conf`。如果不想在宝塔里点站点，可以用 `acme.sh` 申请证书后把这些文件放入 `/www/server/panel/vhost/nginx/` 并 reload。下面仍是宝塔 UI 的做法。
+
+面板本身可以加 `panel.myhyw.asia` A 记录，用 `panel.myhyw.asia.conf` 反代到 `127.0.0.1:8888`；这样面板看到的是本机请求，可绕过其外网 IP/UA 限制，并由外层 Nginx 提供 HTTPS。
 
 在宝塔“网站”中新建两个站点（不要删除/修改 offerdesk 站点）：
 
