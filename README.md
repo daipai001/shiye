@@ -103,6 +103,7 @@ bash deploy/scripts/deploy-production.sh
 - 管理端：`https://admin.myhyw.asia`
 - 宝塔反代、DNS、SSL、防火墙步骤见 `deploy/BT-PANEL.md`。
 - 已有库升级与回滚见 `docs/migration-runbook-2026-11-27.md`。
+- 本次生产部署记录见 `docs/production-2026-11-30.md`。
 
 ### 2. 后端
 
