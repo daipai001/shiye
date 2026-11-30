@@ -133,7 +133,7 @@ sudo /usr/local/bin/shiye-ops-check --test
 
 ### 4.1 版本 tag
 
-- 生产 `.env.production` 使用固定版本：`IMAGE_TAG=v0.46.3`，不再用浮动 `latest`。
+- 生产 `.env.production` 使用固定版本：`IMAGE_TAG=v0.46.4`，不再用浮动 `latest`。
 - 回滚时把 `IMAGE_TAG` 改回上一版本并重建即可。
 - 当前 `PULL_IMAGES=false`：GHCR 从服务器拉取不稳定，镜像由本地构建后上传/加载。
 
@@ -149,7 +149,7 @@ CD 已支持可选 ACR 镜像：
 
 ```dotenv
 IMAGE_PREFIX=registry.cn-guangzhou.aliyuncs.com/<namespace>
-IMAGE_TAG=v0.46.3
+IMAGE_TAG=v0.46.4
 PULL_IMAGES=true
 ```
 

@@ -16,7 +16,7 @@
 - 宝塔 Nginx 新增三个站点：用户端/管理端反代到 25173/25174，面板反代到 127.0.0.1:8888；没有启动 Caddy，未占用 80/443。
 - SSL：`acme.sh` 申请 Let's Encrypt，证书在 `/www/server/panel/vhost/cert/{shiye,admin,panel}.myhyw.asia/`，已安装续期 reload 钩子。
 - Nginx 模板：`deploy/nginx/shiye.myhyw.asia.conf`、`deploy/nginx/admin.myhyw.asia.conf`、`deploy/nginx/panel.myhyw.asia.conf`。
-- 生产 `PULL_IMAGES=false`、`IMAGE_TAG=v0.46.3`：GHCR 拉取不稳定，当前镜像由本地构建后上传/加载；服务器上保留 `/opt/shiye/images` 离线镜像包。
+- 生产 `PULL_IMAGES=false`、`IMAGE_TAG=v0.46.4`：GHCR 拉取不稳定，当前镜像由本地构建后上传/加载；服务器上保留 `/opt/shiye/images` 离线镜像包。
 - 容器 `restart: unless-stopped`；核心容器 `json-file` 日志 10MB × 3 轮转；API 设置 `-Xmx512m` 上限。
 - 数据库迁移全部执行并记录在 `schema_migrations`。
 - 注册当前为邀请制：`REGISTRATION_INVITATION_REQUIRED=true`，邀请码在 `/root/shiye-invite-code.txt`（600）。
@@ -26,7 +26,7 @@
 - 生产环境文件：`/opt/shiye/deploy/.env.production`（600，未提交仓库）。
 - AI：DeepSeek + SiliconFlow，真实调用已验证。
 - `VECTOR_STORE=hash`（4GB 服务器暂不启用 HNSW）。
-- `MAIL_ENABLED=false`；忘记密码/重发验证返回 `50303`。
+- `MAIL_ENABLED=false`：已填写阿里云 DirectMail 参数，但 SMTP 登录返回 `535 Authentication failure`，需在控制台重置发信地址的 SMTP 密码；当前保持关闭，避免忘记密码静默失败。
 - `OCR_ENABLED=true`，生产 user-api 镜像已安装 Tesseract 5.5 + `chi_sim`/`eng`；`OCR_MAX_PAGES=20`、`OCR_DPI=200`、`OCR_MIN_TEXT_CHARS=80`。
 - 管理员初始密码已重置，密码保存在服务器 `/root/shiye-admin-password.txt`（600）。
 - 账号注销与数据导出已上线；隐私政策/服务条款：`/privacy`、`/terms`。

@@ -25,7 +25,7 @@ const isPrivacy = computed(() => route.path === '/privacy')
         <h2>1. 谁在处理你的信息</h2>
         <p>
           本服务由“拾页（个人开发者）”部署和运营。联系方式：
-          <a href="mailto:contact@myhyw.asia">contact@myhyw.asia</a>。
+          <a href="mailto:1360555405@qq.com">1360555405@qq.com</a>。
           如果你是自行部署拾页的用户，部署者应替换为本人的真实主体和联系方式。
         </p>
 
@@ -117,7 +117,7 @@ const isPrivacy = computed(() => route.path === '/privacy')
         <h2>11. 联系我们</h2>
         <p>
           隐私相关问题、数据导出/删除请求或投诉，请联系
-          <a href="mailto:contact@myhyw.asia">contact@myhyw.asia</a>。
+          <a href="mailto:1360555405@qq.com">1360555405@qq.com</a>。
         </p>
       </template>
 
@@ -213,7 +213,7 @@ const isPrivacy = computed(() => route.path === '/privacy')
         <h2>12. 联系我们</h2>
         <p>
           条款相关问题请联系
-          <a href="mailto:contact@myhyw.asia">contact@myhyw.asia</a>。
+          <a href="mailto:1360555405@qq.com">1360555405@qq.com</a>。
         </p>
       </template>
     </div>
