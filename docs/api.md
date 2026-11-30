@@ -178,6 +178,7 @@
 | 50205 | 502 | VECTOR_STORE_UNAVAILABLE | 向量库不可用 |
 | 50301 | 503 | MAINTENANCE | 维护中 |
 | 50302 | 503 | SERVER_BUSY | 服务繁忙，请稍后重试 |
+| 50303 | 503 | MAIL_UNAVAILABLE | 邮件服务未配置 |
 
 ### 1.9 SSE 约定
 

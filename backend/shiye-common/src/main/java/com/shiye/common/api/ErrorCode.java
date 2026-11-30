@@ -54,7 +54,8 @@ public enum ErrorCode {
     VECTOR_STORE_UNAVAILABLE(50205, "向量库暂不可用", 502),
 
     MAINTENANCE(50301, "服务维护中", 503),
-    SERVER_BUSY(50302, "服务繁忙，请稍后再试", 503);
+    SERVER_BUSY(50302, "服务繁忙，请稍后再试", 503),
+    MAIL_UNAVAILABLE(50303, "邮件服务未配置", 503);
 
     private final int code;
     private final String message;
