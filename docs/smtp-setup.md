@@ -36,14 +36,14 @@ nslookup -type=TXT <DKIM主机记录> 223.5.5.5
 
 ### 3. 创建发信地址和 SMTP 密码
 
-1. “邮件推送 → 发信地址”创建 `no-reply@myhyw.asia`。
+1. “邮件推送 → 发信地址”创建 `noreply@myhyw.asia`。
 2. 在发信地址操作栏开启 SMTP，设置 SMTP 密码（不是邮箱登录密码）。
 3. 记录：
    - SMTP 地址：`smtpdm.aliyun.com`
    - 端口：`465`（SSL）
-   - 用户名：`no-reply@myhyw.asia`
+   - 用户名：`noreply@myhyw.asia`
    - 密码：刚设置的 SMTP 密码
-   - 发件人：`no-reply@myhyw.asia`
+   - 发件人：`noreply@myhyw.asia`
 
 阿里云 ECS 默认封禁 25 端口，**不要用 25**；用 465 SSL。
 
@@ -55,9 +55,9 @@ nslookup -type=TXT <DKIM主机记录> 223.5.5.5
 MAIL_ENABLED=true
 MAIL_HOST=smtpdm.aliyun.com
 MAIL_PORT=465
-MAIL_USERNAME=no-reply@myhyw.asia
+MAIL_USERNAME=noreply@myhyw.asia
 MAIL_PASSWORD=<SMTP密码>
-MAIL_FROM=no-reply@myhyw.asia
+MAIL_FROM=noreply@myhyw.asia
 MAIL_SMTP_AUTH=true
 MAIL_SSL_ENABLED=true
 MAIL_STARTTLS=false
@@ -97,7 +97,7 @@ MAIL_HOST=smtp.resend.com
 MAIL_PORT=465
 MAIL_USERNAME=resend
 MAIL_PASSWORD=<Resend API Key>
-MAIL_FROM=no-reply@myhyw.asia
+MAIL_FROM=noreply@myhyw.asia
 MAIL_SMTP_AUTH=true
 MAIL_SSL_ENABLED=true
 MAIL_STARTTLS=false
