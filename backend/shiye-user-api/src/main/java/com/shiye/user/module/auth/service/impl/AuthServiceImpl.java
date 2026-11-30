@@ -23,6 +23,7 @@ import com.shiye.user.module.auth.mapper.RefreshTokenMapper;
 import com.shiye.user.module.auth.mapper.UserMapper;
 import com.shiye.user.module.auth.service.AuthService;
 import com.shiye.user.module.auth.service.EmailTokenService;
+import com.shiye.user.module.auth.service.MailService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -47,6 +48,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenService jwtTokenService;
     private final RuntimeSystemSettingsService systemSettingsService;
     private final EmailTokenService emailTokenService;
+    private final MailService mailService;
 
     @Value("${shiye.jwt.refresh-expire-seconds:2592000}")
     private long refreshExpireSeconds;
@@ -57,7 +59,8 @@ public class AuthServiceImpl implements AuthService {
                            PasswordEncoder passwordEncoder,
                            JwtTokenService jwtTokenService,
                            RuntimeSystemSettingsService systemSettingsService,
-                           EmailTokenService emailTokenService) {
+                           EmailTokenService emailTokenService,
+                           MailService mailService) {
         this.userMapper = userMapper;
         this.refreshTokenMapper = refreshTokenMapper;
         this.extensionAuthCodeMapper = extensionAuthCodeMapper;
@@ -65,6 +68,7 @@ public class AuthServiceImpl implements AuthService {
         this.jwtTokenService = jwtTokenService;
         this.systemSettingsService = systemSettingsService;
         this.emailTokenService = emailTokenService;
+        this.mailService = mailService;
     }
 
     @Override
@@ -253,6 +257,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void requestEmailVerification(long userId) {
+        if (!mailService.isEnabled()) {
+            throw new BizException(ErrorCode.MAIL_UNAVAILABLE,
+                    "邮件服务未配置，暂时无法发送验证邮件");
+        }
         UserEntity user = requireActiveUser(userId);
         if (user.getEmailVerifiedAt() != null) {
             return;
@@ -270,6 +278,10 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void requestPasswordReset(String email) {
+        if (!mailService.isEnabled()) {
+            throw new BizException(ErrorCode.MAIL_UNAVAILABLE,
+                    "邮件服务未配置，请联系管理员重置密码");
+        }
         if (email == null || email.isBlank()) {
             return;
         }
