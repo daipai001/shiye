@@ -142,6 +142,15 @@ public class RedisChunkVectorStore implements ChunkVectorStore {
     }
 
     @Override
+    public void persist() {
+        try (var connection = redisTemplate.getConnectionFactory().getConnection()) {
+            connection.serverCommands().bgSave();
+        } catch (RuntimeException ex) {
+            log.warn("persist vector store failed: {}", ex.getMessage());
+        }
+    }
+
+    @Override
     public void removeFromTeam(long teamId, long chunkId) {
         try {
             redisTemplate.opsForHash().delete(chunkKey(chunkId), "team_id");

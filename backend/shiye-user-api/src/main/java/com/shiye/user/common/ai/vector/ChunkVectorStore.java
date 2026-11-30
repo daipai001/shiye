@@ -14,4 +14,6 @@ public interface ChunkVectorStore {
     void clearTeam(long teamId);
 
     void clearUser(long userId);
+
+    void persist();
 }

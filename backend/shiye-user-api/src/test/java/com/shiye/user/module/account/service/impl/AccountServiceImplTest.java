@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -67,12 +68,13 @@ class AccountServiceImplTest {
         service.delete(1L, new AccountDeleteRequest("Password123"));
 
         verify(authService).verifyPassword(1L, "Password123");
-        verify(vectorStore).clearUser(1L);
         verify(fileAssetService).deleteAllForUser(1L);
         verify(teamService).removeAllMemberships(1L);
         verify(accountDataMapper).deleteArticles(1L);
         verify(accountDataMapper).deleteRefreshTokens(1L);
         verify(authService).deleteUser(1L);
+        verify(vectorStore, times(2)).clearUser(1L);
+        verify(vectorStore).persist();
     }
 
     @Test
