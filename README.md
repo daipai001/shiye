@@ -304,7 +304,7 @@ RAG 问答闭环已打通：
 - 默认仍是 Hash 向量 + 应用层余弦；数据量大时可启用 Redis Stack HNSW（个人/团队/标签/文件夹/单篇资料），未回填或索引异常时自动回退。
 - 已做向量 + 关键词 + RRF 混合检索、BGE-reranker 二次重排、资料 AI 摘要/自动标签、插件当前页问答、书签新增/修改/删除自动同步和管理端模型在线配置。
 - 管理端模型和系统设置均已支持在线编辑；预算告警已支持 Webhook，可在管理端测试发送。
-- 邀请码注册已接入，生产当前为邀请制；邮箱验证、邮件找回密码和团队邀请邮件代码已接入，需配置 SMTP（`MAIL_ENABLED=true`，见 `docs/smtp-setup.md`）；未配置时明确返回 `50303` 或跳过发送，不假装成功。
+- 邀请码注册已接入，生产当前为邀请制；邮箱验证、邮件找回密码和团队邀请邮件已接入阿里云 DirectMail（`noreply@myhyw.asia`，465 SSL）。待修正 SPF 并验证回信地址；未配置时明确返回 `50303` 或跳过发送，不假装成功。
 - 扫描版 PDF：可选 Tesseract OCR 已接入；生产已启用（Tesseract 5.5 + `chi_sim`/`eng`），本地 3 份真实 PDF 和生产 1 份真实 PDF 已验证，见 `docs/ocr-test-2026-11-30.md` 和 `docs/production-2026-11-30.md`。
 - 插件商店上架：插件 1.0.1 包、图标和上架文档已就绪；默认后端已改为 `https://shiye.myhyw.asia/api/v1`。还需要开发者账号、商店截图和审核；隐私政策 URL 使用 `https://shiye.myhyw.asia/privacy`。
 - RediSearch HNSW 已接入并有 CI 集成测试；已完成 10 万切片本地规模测试（约 1.05GB / P95 4.83ms / 重建 5.8 分钟），见 `docs/hnsw-scale-2026-11-27.md`。4GB 生产服务器不建议直接上百万切片。
@@ -312,7 +312,7 @@ RAG 问答闭环已打通：
 - 监控指标、告警规则、Alertmanager 转发、备份/恢复演练、团队 API smoke、Playwright 登录/业务/管理端 E2E、读接口和 AI/RAG 压测基线已接入；个人/团队/全站配额已加入预留流水与 15 分钟 TTL 回收；仍缺真实用户数据下的 RAG 评测。
 - 生产运维：`ops-check.sh` 每 5 分钟巡检站点/容器/磁盘/内存/备份/证书；GitHub Actions `uptime.yml` 做外部 HTTPS 拨测；阿里云云监控 agent 已运行。告警 Webhook 待配置。备份已覆盖 MySQL + Redis + uploads 卷并带 SHA-256，已完成非空恢复演练；异地 OSS/rclone 待配置。日志已轮转，API 已设 JVM 上限。
 - 流式问答线程池已可配置（默认 core=16 / max=32 / queue=100）；流结束后同步写入消息/引用/用量，数据库写入会影响端到端延迟。
-- 账号邮件能力已接入（邀请邮件、邮箱验证、邮件找回密码）；默认 `MAIL_ENABLED=false`，生产需配置 SMTP 并验证投递。
+- 账号邮件能力已接入（邀请邮件、邮箱验证、邮件找回密码）；生产已配置阿里云 DirectMail，应用已成功发出验证邮件，待 SPF/回信地址验证后做最终投递确认。
 - 问答限流（10 次/分钟/用户）和管理端操作限流（60 次/分钟/管理员）已接入；管理员登录/刷新另有 10 次/分钟 IP 限流。
 - 2026-11-22 代码审查修复了管理端编码路径权限绕过、团队会话配额绕过、GENERAL 问答、成员移除后团队历史访问、禁用用户立即失效、SSE 拒绝静默、未知接口 404 等问题，详见 `docs/code-review-2026-11-22.md`。
 - 向量召回已改为每 500 个切片一次 Redis pipeline，团队关键词改为 JOIN `articles.team_id`，检索只取 READY 文章；入库 `vector_id` 改为一条 SQL 批量写入；重新抓取在 FETCH/PARSE 失败时保留旧 READY 资料；个人/团队配额和全站预算都已加入原子预留/释放；同一资料的入库/重建索引已加 Redis 单文章锁；评测 worker 会将超时 RUNNING 自动标记为 FAILED；移除/退出成员会撤销其未使用邀请码。
@@ -322,7 +322,7 @@ RAG 问答闭环已打通：
 
 生产已部署：`https://shiye.myhyw.asia`、`https://admin.myhyw.asia`、`https://panel.myhyw.asia`。剩余工作按优先级：
 
-1. 配置 SMTP，验证邮箱验证、找回密码和团队邀请邮件（见 `docs/smtp-setup.md`）。
+1. 修正 `myhyw.asia` 的 SPF 为 `include:spf1.dm.aliyun.com`，验证回信地址，并确认 QQ 收件（含垃圾箱）；详见 `docs/smtp-setup.md`。
 2. 配置 `OPS_ALERT_WEBHOOK_URL`（飞书/企微）和异地备份（OSS/rclone）；详见 `docs/ops-hardening-2026-12-01.md`。
 3. 用真实用户资料重跑 30 条评测，并用真实 DeepSeek/BGE 验证延迟、限流和成本。
 4. 插件商店上架；CORS 收窄到实际上架扩展 ID。

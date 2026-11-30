@@ -26,7 +26,7 @@
 - 生产环境文件：`/opt/shiye/deploy/.env.production`（600，未提交仓库）。
 - AI：DeepSeek + SiliconFlow，真实调用已验证。
 - `VECTOR_STORE=hash`（4GB 服务器暂不启用 HNSW）。
-- `MAIL_ENABLED=false`：已填写阿里云 DirectMail 参数，但 SMTP 登录返回 `535 Authentication failure`，需在控制台重置发信地址的 SMTP 密码；当前保持关闭，避免忘记密码静默失败。
+- `MAIL_ENABLED=true`：阿里云 DirectMail，发信地址 `noreply@myhyw.asia`；SMTP 465 SSL 已验证，应用已向 `1360555405@qq.com` 发出验证邮件。待办：把 DNS SPF 从无效的 `spf.dm.aliyun.com` 改为 `spf1.dm.aliyun.com`，并验证回信地址；否则 QQ 可能进垃圾箱。
 - `OCR_ENABLED=true`，生产 user-api 镜像已安装 Tesseract 5.5 + `chi_sim`/`eng`；`OCR_MAX_PAGES=20`、`OCR_DPI=200`、`OCR_MIN_TEXT_CHARS=80`。
 - 管理员初始密码已重置，密码保存在服务器 `/root/shiye-admin-password.txt`（600）。
 - 账号注销与数据导出已上线；隐私政策/服务条款：`/privacy`、`/terms`。
@@ -48,7 +48,7 @@
 
 ## 仍需处理
 
-1. SMTP 账号/域名/SPF/DKIM；配置见 `docs/smtp-setup.md`。
+1. SMTP 已发通；还需修正 SPF 为 `include:spf1.dm.aliyun.com`，并验证回信地址 `1360555405@qq.com`。
 2. `OPS_ALERT_WEBHOOK_URL`（飞书/企微）和异地备份（OSS/rclone）；见 `docs/ops-hardening-2026-12-01.md`。
 3. 阿里云 ACR（可选）恢复一键发布；当前用固定版本 tag + 手工加载镜像。
 4. 真实用户资料/问答集评测，以及真实 DeepSeek/BGE 压测。
