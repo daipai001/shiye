@@ -19,7 +19,7 @@
 DOMAIN=localhost docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 
 # 生产：域名 A/AAAA 指向服务器，开放 80/443
-DOMAIN=shiye.myhyw.asia ACME_EMAIL=ops@myhyw.asia \
+DOMAIN=shiye.myhyw.asia ADMIN_DOMAIN=admin.myhyw.asia ACME_EMAIL=ops@myhyw.asia \
   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 ```
 

@@ -100,7 +100,7 @@ bash deploy/scripts/deploy-production.sh
 ```
 
 - 用户端：`https://shiye.myhyw.asia`
-- 管理端：`https://admin.shiye.myhyw.asia`
+- 管理端：`https://admin.myhyw.asia`
 - 宝塔反代、DNS、SSL、防火墙步骤见 `deploy/BT-PANEL.md`。
 - 已有库升级与回滚见 `docs/migration-runbook-2026-11-27.md`。
 

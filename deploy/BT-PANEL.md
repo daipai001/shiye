@@ -9,7 +9,7 @@
 | 服务 | 宿主机地址 | 说明 |
 |---|---|---|
 | user-web | `127.0.0.1:25173` | 宝塔反代 `shiye.myhyw.asia` |
-| admin-web | `127.0.0.1:25174` | 宝塔反代 `admin.shiye.myhyw.asia` |
+| admin-web | `127.0.0.1:25174` | 宝塔反代 `admin.myhyw.asia` |
 | user-api | `127.0.0.1:28080` | 仅本机/调试，web 容器内网访问 |
 | admin-api | `127.0.0.1:28081` | 仅本机/调试 |
 | MySQL | `127.0.0.1:23306` | 不对公网 |
@@ -24,7 +24,7 @@
 
 ```text
 shiye.myhyw.asia        A  203.0.113.10
-admin.shiye.myhyw.asia  A  203.0.113.10
+admin.myhyw.asia  A  203.0.113.10
 ```
 
 不要占用 `myhyw.asia` 根域名，避免与已有项目冲突。等待 DNS 生效后再申请证书。
@@ -65,7 +65,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
 
 脚本顺序：启动 MySQL/Redis → 备份（已有库）→ schema/seed → 迁移 → 构建/启动 → 健康检查。4GB 服务器默认 `INCLUDE_MONITORING=false`，不启动 Prometheus/Alertmanager；需要时再设 true。
 
-首次启动后立即登录 `https://admin.shiye.myhyw.asia` 修改管理员初始密码。
+首次启动后立即登录 `https://admin.myhyw.asia` 修改管理员初始密码。
 
 ## 5. 宝塔反向代理
 
@@ -94,7 +94,7 @@ location / {
 
 ### 4.2 管理端
 
-- 域名：`admin.shiye.myhyw.asia`
+- 域名：`admin.myhyw.asia`
 - 反向代理目标：`http://127.0.0.1:25174`
 - 同样开启 SSL、强制 HTTPS，配置同上（只改端口）。
 
@@ -114,7 +114,7 @@ location / {
 
 ```bash
 curl -fsS https://shiye.myhyw.asia/api/v1/health
-curl -fsS https://admin.shiye.myhyw.asia/actuator/health
+curl -fsS https://admin.myhyw.asia/actuator/health
 curl -fsS https://shiye.myhyw.asia/
 ```
 

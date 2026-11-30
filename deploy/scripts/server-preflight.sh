@@ -27,11 +27,11 @@ du -sh /opt/* 2>/dev/null | sort -h | tail -20 || true
 
 echo "== DNS =="
 getent hosts shiye.myhyw.asia || true
-getent hosts admin.shiye.myhyw.asia || true
+getent hosts admin.myhyw.asia || true
 getent hosts myhyw.asia || true
 
 echo "== HTTPS =="
-for url in https://shiye.myhyw.asia https://admin.shiye.myhyw.asia; do
+for url in https://shiye.myhyw.asia https://admin.myhyw.asia; do
   code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$url" 2>/dev/null || true)
   echo "$url -> ${code:-failed}"
 done
