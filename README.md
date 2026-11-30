@@ -304,7 +304,7 @@ RAG 问答闭环已打通：
 - 默认仍是 Hash 向量 + 应用层余弦；数据量大时可启用 Redis Stack HNSW（个人/团队/标签/文件夹/单篇资料），未回填或索引异常时自动回退。
 - 已做向量 + 关键词 + RRF 混合检索、BGE-reranker 二次重排、资料 AI 摘要/自动标签、插件当前页问答、书签新增/修改/删除自动同步和管理端模型在线配置。
 - 管理端模型和系统设置均已支持在线编辑；预算告警已支持 Webhook，可在管理端测试发送。
-- 邀请码注册已接入，生产当前为邀请制；邮箱验证、邮件找回密码和团队邀请邮件已接入阿里云 DirectMail（`noreply@myhyw.asia`，465 SSL）。待修正 SPF 并验证回信地址；未配置时明确返回 `50303` 或跳过发送，不假装成功。
+- 邀请码注册已接入，生产当前为邀请制；邮箱验证、邮件找回密码和团队邀请邮件已接入阿里云 DirectMail（`noreply@myhyw.asia`，465 SSL）。SPF 已修正，回信地址已验证；未配置时明确返回 `50303` 或跳过发送，不假装成功。
 - 扫描版 PDF：可选 Tesseract OCR 已接入；生产已启用（Tesseract 5.5 + `chi_sim`/`eng`），本地 3 份真实 PDF 和生产 1 份真实 PDF 已验证，见 `docs/ocr-test-2026-11-30.md` 和 `docs/production-2026-11-30.md`。
 - 插件商店上架：插件 1.0.1 包、图标和上架文档已就绪；默认后端已改为 `https://shiye.myhyw.asia/api/v1`。还需要开发者账号、商店截图和审核；隐私政策 URL 使用 `https://shiye.myhyw.asia/privacy`。
 - RediSearch HNSW 已接入并有 CI 集成测试；已完成 10 万切片本地规模测试（约 1.05GB / P95 4.83ms / 重建 5.8 分钟），见 `docs/hnsw-scale-2026-11-27.md`。4GB 生产服务器不建议直接上百万切片。
@@ -322,7 +322,7 @@ RAG 问答闭环已打通：
 
 生产已部署：`https://shiye.myhyw.asia`、`https://admin.myhyw.asia`、`https://panel.myhyw.asia`。剩余工作按优先级：
 
-1. 修正 `myhyw.asia` 的 SPF 为 `include:spf1.dm.aliyun.com`，验证回信地址，并确认 QQ 收件（含垃圾箱）；详见 `docs/smtp-setup.md`。
+1. 观察 QQ/其他邮箱的垃圾箱与 `Authentication-Results`，确认 SPF/DKIM/DMARC 长期稳定；详见 `docs/smtp-setup.md`。
 2. 配置 `OPS_ALERT_WEBHOOK_URL`（飞书/企微）和异地备份（OSS/rclone）；详见 `docs/ops-hardening-2026-12-01.md`。
 3. 用真实用户资料重跑 30 条评测，并用真实 DeepSeek/BGE 验证延迟、限流和成本。
 4. 插件商店上架；CORS 收窄到实际上架扩展 ID。
