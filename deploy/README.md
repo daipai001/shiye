@@ -1,6 +1,6 @@
 # 部署运维
 
-> 当前生产服务器已有宝塔和 `offerdesk` 项目，请优先阅读 `deploy/BT-PANEL.md`：拾页使用独立 Compose 项目、`shiye-*` 容器和 `myhyw.asia` 子域名，避免端口/容器冲突。
+> 当前生产服务器已有宝塔和 `offerdesk` 项目，请优先阅读 `deploy/BT-PANEL.md`：拾页使用独立 Compose 项目、`shiye-*` 容器和 `myhyw.asia` 子域名（`shiye` / `admin` / `panel`），避免端口/容器冲突。
 
 ## 数据库迁移
 
