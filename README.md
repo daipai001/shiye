@@ -104,6 +104,8 @@ bash deploy/scripts/deploy-production.sh
 - 宝塔反代、DNS、SSL、防火墙步骤见 `deploy/BT-PANEL.md`。
 - 已有库升级与回滚见 `docs/migration-runbook-2026-11-27.md`。
 - 本次生产部署记录见 `docs/production-2026-11-30.md`。
+- 备份/恢复演练、监控告警、发布链路见 `docs/ops-hardening-2026-12-01.md`。
+- SMTP（邮箱验证/找回密码/团队邀请）配置见 `docs/smtp-setup.md`。
 
 ### 2. 后端
 
@@ -177,6 +179,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 - 前端登录页接真实接口，access token 过期自动刷新
 - 注册/登录 IP 限流（默认 10 次/分钟/IP），返回 `X-RateLimit-*` 响应头
 - 用户端与管理端令牌按 audience + 独立密钥隔离
+- 账号注销与数据导出：`GET /api/v1/account/export` 下载 ZIP，`POST /api/v1/account/delete` 密码确认后删除个人数据；团队 OWNER 需先转让或解散团队
 
 书签导入 M2a 已打通：
 
@@ -301,12 +304,13 @@ RAG 问答闭环已打通：
 - 默认仍是 Hash 向量 + 应用层余弦；数据量大时可启用 Redis Stack HNSW（个人/团队/标签/文件夹/单篇资料），未回填或索引异常时自动回退。
 - 已做向量 + 关键词 + RRF 混合检索、BGE-reranker 二次重排、资料 AI 摘要/自动标签、插件当前页问答、书签新增/修改/删除自动同步和管理端模型在线配置。
 - 管理端模型和系统设置均已支持在线编辑；预算告警已支持 Webhook，可在管理端测试发送。
-- 邀请码注册已接入；邮箱验证、邮件找回密码和团队邀请邮件已接入，需配置 SMTP（`MAIL_ENABLED=true`）；未配置时只记录日志、不阻塞主流程。
+- 邀请码注册已接入，生产当前为邀请制；邮箱验证、邮件找回密码和团队邀请邮件代码已接入，需配置 SMTP（`MAIL_ENABLED=true`，见 `docs/smtp-setup.md`）；未配置时明确返回 `50303` 或跳过发送，不假装成功。
 - 扫描版 PDF：可选 Tesseract OCR 已接入；生产已启用（Tesseract 5.5 + `chi_sim`/`eng`），本地 3 份真实 PDF 和生产 1 份真实 PDF 已验证，见 `docs/ocr-test-2026-11-30.md` 和 `docs/production-2026-11-30.md`。
-- 插件商店上架：插件 1.0.0 包、图标和上架文档已就绪；还需要开发者账号、商店截图、隐私政策 URL 和审核。
+- 插件商店上架：插件 1.0.1 包、图标和上架文档已就绪；默认后端已改为 `https://shiye.myhyw.asia/api/v1`。还需要开发者账号、商店截图和审核；隐私政策 URL 使用 `https://shiye.myhyw.asia/privacy`。
 - RediSearch HNSW 已接入并有 CI 集成测试；已完成 10 万切片本地规模测试（约 1.05GB / P95 4.83ms / 重建 5.8 分钟），见 `docs/hnsw-scale-2026-11-27.md`。4GB 生产服务器不建议直接上百万切片。
 - 数据清理任务已接入：过期 refresh token、授权码、幂等键和结束超过 30 天的入库任务。
 - 监控指标、告警规则、Alertmanager 转发、备份/恢复演练、团队 API smoke、Playwright 登录/业务/管理端 E2E、读接口和 AI/RAG 压测基线已接入；个人/团队/全站配额已加入预留流水与 15 分钟 TTL 回收；仍缺真实用户数据下的 RAG 评测。
+- 生产运维：`ops-check.sh` 每 5 分钟巡检站点/容器/磁盘/内存/备份/证书；GitHub Actions `uptime.yml` 做外部 HTTPS 拨测；阿里云云监控 agent 已运行。告警 Webhook 待配置。备份已覆盖 MySQL + Redis + uploads 卷并带 SHA-256，已完成非空恢复演练；异地 OSS/rclone 待配置。日志已轮转，API 已设 JVM 上限。
 - 流式问答线程池已可配置（默认 core=16 / max=32 / queue=100）；流结束后同步写入消息/引用/用量，数据库写入会影响端到端延迟。
 - 账号邮件能力已接入（邀请邮件、邮箱验证、邮件找回密码）；默认 `MAIL_ENABLED=false`，生产需配置 SMTP 并验证投递。
 - 问答限流（10 次/分钟/用户）和管理端操作限流（60 次/分钟/管理员）已接入；管理员登录/刷新另有 10 次/分钟 IP 限流。
@@ -318,9 +322,9 @@ RAG 问答闭环已打通：
 
 生产已部署：`https://shiye.myhyw.asia`、`https://admin.myhyw.asia`、`https://panel.myhyw.asia`。剩余工作按优先级：
 
-1. 配置 SMTP，验证邮箱验证、找回密码和团队邀请邮件；在此之前建议内测使用邀请码注册。
-2. 用真实用户资料重跑 30 条评测，并用真实 DeepSeek/BGE 验证延迟、限流和成本。
-3. 补隐私政策/服务条款、账号注销和资料导出，满足插件商店和合规要求。
-4. 备份异地化 + 恢复演练；生产监控/告警目前未启用，先用云监控或外部拨测兜底。
-5. 插件默认后端改为生产域名并完成商店上架；CORS 收窄到实际上架扩展 ID。
-6. 4GB 内存余量约 900MB，扩容或加 JVM 内存上限后再放量；HNSW 等数据量到 3～5 万切片再评估。
+1. 配置 SMTP，验证邮箱验证、找回密码和团队邀请邮件（见 `docs/smtp-setup.md`）。
+2. 配置 `OPS_ALERT_WEBHOOK_URL`（飞书/企微）和异地备份（OSS/rclone）；详见 `docs/ops-hardening-2026-12-01.md`。
+3. 用真实用户资料重跑 30 条评测，并用真实 DeepSeek/BGE 验证延迟、限流和成本。
+4. 插件商店上架；CORS 收窄到实际上架扩展 ID。
+5. 4GB 内存余量约 900MB，放量前扩容到 8GB；HNSW 等数据量到 3～5 万切片再评估。
+6. 可选：阿里云 ACR 恢复一键发布；当前生产用固定版本 tag + 手工加载镜像。

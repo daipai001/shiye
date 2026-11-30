@@ -256,6 +256,21 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public void verifyPassword(long userId, String password) {
+        UserEntity user = requireActiveUser(userId);
+        if (password == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            throw new BizException(ErrorCode.UNAUTHORIZED, "密码错误");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteUser(long userId) {
+        refreshTokenMapper.revokeAllForSubject(SUBJECT_USER, userId);
+        userMapper.deleteById(userId);
+    }
+
+    @Override
     public void requestEmailVerification(long userId) {
         if (!mailService.isEnabled()) {
             throw new BizException(ErrorCode.MAIL_UNAVAILABLE,

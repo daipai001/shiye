@@ -8,6 +8,7 @@ import com.shiye.user.module.file.service.FileAssetService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,6 +18,7 @@ import java.nio.file.StandardOpenOption;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -77,6 +79,21 @@ public class FileAssetServiceImpl implements FileAssetService {
         } catch (RuntimeException ex) {
             safeDelete(target);
             throw ex;
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteAllForUser(long userId) {
+        List<FileAssetEntity> assets = fileAssetMapper.findByUser(userId);
+        for (FileAssetEntity asset : assets) {
+            if ("LOCAL".equals(asset.getStorageType()) && asset.getObjectKey() != null) {
+                Path target = uploadRoot.resolve(asset.getObjectKey()).normalize();
+                if (target.startsWith(uploadRoot)) {
+                    safeDelete(target);
+                }
+            }
+            fileAssetMapper.deleteById(asset.getId());
         }
     }
 

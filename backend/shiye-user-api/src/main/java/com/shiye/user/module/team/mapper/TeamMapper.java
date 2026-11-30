@@ -73,4 +73,11 @@ public interface TeamMapper {
             WHERE id = #{teamId} AND deleted_at IS NULL
             """)
     int updateOwner(@Param("teamId") long teamId, @Param("userId") long userId);
+
+    @Select("""
+            SELECT COUNT(*)
+            FROM teams
+            WHERE owner_user_id = #{userId} AND status = 'ACTIVE' AND deleted_at IS NULL
+            """)
+    long countActiveOwnedByUser(@Param("userId") long userId);
 }

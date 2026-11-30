@@ -174,6 +174,9 @@ admin_users 1 ── n model_prices / system_settings（updated_by）
 
 ### 4.2 `users`
 
+> **账号注销删除范围（2026-11-30）**：不新增表。用户确认密码后，`user-api` 在事务中删除该用户的个人资料、切片、向量、上传文件、书签、会话/消息/引用、用量明细、插件偏好、评测数据、团队关系和邀请，并删除 `users` 行；全站/团队聚合用量、管理员审计日志（默认 180 天）和备份（默认 14 天）保留。用户仍是 ACTIVE 团队 OWNER 时禁止注销，必须先转让或解散团队。详见 `docs/api.md` 的 `POST /account/delete`。
+
+
 | 字段 | 类型 | 空 | 默认 | 说明 |
 |---|---|---|---|---|
 | `id` | BIGINT UNSIGNED | 否 | AUTO_INCREMENT | 主键 |

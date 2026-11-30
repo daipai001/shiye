@@ -31,8 +31,10 @@
    ```text
    https://shiye.myhyw.asia,chrome-extension://*
    ```
-3. 插件设置页填写 `https://shiye.myhyw.asia/api/v1`。
-4. 首次保存会请求该域名的 host 权限；用户同意后才能访问。
+3. 插件 1.0.1 默认后端已是 `https://shiye.myhyw.asia/api/v1`；本地开发可在设置页改回 `http://localhost:18080/api/v1`。
+4. `manifest.json` 的 `host_permissions` 已包含生产域名；首次安装会请求该域名的访问权限。
+5. 隐私政策 URL：`https://shiye.myhyw.asia/privacy`；服务条款：`https://shiye.myhyw.asia/terms`。
+6. 用户可在 Web「设置 → 数据与账号」导出数据或注销账号。
 
 ## 打包
 
@@ -48,10 +50,11 @@
 
 ## 上架检查清单
 
-- [ ] 修改 `manifest.json` 版本号并重新打包
+- [x] 修改 `manifest.json` 版本号并重新打包（1.0.1）
 - [ ] 128/48/32/16 图标（`icons/`）
 - [ ] 商店截图：资料库问答、当前页问答、书签导入、设置页
-- [ ] 隐私政策 URL
+- [x] 隐私政策 URL：`https://shiye.myhyw.asia/privacy`
+- [x] 服务条款 URL：`https://shiye.myhyw.asia/terms`
 - [ ] 权限说明：bookmarks、storage、activeTab/scripting、host permissions
 - [ ] 单一用途说明：收藏与问答
 - [ ] 测试账号或审核说明

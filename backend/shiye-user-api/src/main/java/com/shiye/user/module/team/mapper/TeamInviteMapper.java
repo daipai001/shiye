@@ -47,4 +47,7 @@ public interface TeamInviteMapper {
             """)
     int deleteUnusedByInviter(@Param("teamId") long teamId,
                               @Param("inviterUserId") long inviterUserId);
+
+    @Delete("DELETE FROM team_invites WHERE inviter_user_id = #{userId}")
+    int deleteByInviter(@Param("userId") long userId);
 }

@@ -69,4 +69,7 @@ public interface TeamMemberMapper {
 
     @Delete("DELETE FROM team_members WHERE team_id = #{teamId}")
     int deleteByTeam(@Param("teamId") long teamId);
+
+    @Delete("DELETE FROM team_members WHERE user_id = #{userId}")
+    int deleteByUser(@Param("userId") long userId);
 }

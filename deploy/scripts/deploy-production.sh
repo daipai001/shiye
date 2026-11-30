@@ -69,7 +69,10 @@ if [ "${BACKUP_BEFORE_DEPLOY:-true}" = "true" ] && [ "${TABLES:-0}" -gt 0 ]; the
   echo "[deploy] backup database/redis -> ${BACKUP_DIR:-deploy/backups}"
   DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_NAME="$DB_NAME" DB_USERNAME="$DB_USERNAME" \
   DB_PASSWORD="$DB_PASSWORD" REDIS_HOST="$REDIS_HOST" REDIS_PORT="$REDIS_PORT" \
-  BACKUP_DIR="${BACKUP_DIR:-$ROOT_DIR/deploy/backups}" \
+  UPLOADS_CONTAINER="${UPLOADS_CONTAINER:-shiye-user-api}" \
+  UPLOADS_PATH="${UPLOADS_PATH:-/app/data/uploads}" \
+  BACKUP_UPLOADS="${BACKUP_UPLOADS:-true}" \
+  BACKUP_DIR="${BACKUP_DIR:-$ROOT_DIR/deploy/backups}" KEEP_DAYS="${KEEP_DAYS:-14}" \
   bash "$ROOT_DIR/deploy/scripts/backup.sh"
 else
   echo "[deploy] skip backup (empty database or BACKUP_BEFORE_DEPLOY=false)"
@@ -150,6 +153,7 @@ echo "[deploy] build/start services"
 SERVICES=(mysql redis user-api admin-api user-web admin-web)
 if [ "${INCLUDE_MONITORING:-false}" = "true" ]; then
   SERVICES+=(prometheus alertmanager)
+  COMPOSE+=(--profile monitoring)
 fi
 if [ "${BUILD_IMAGES:-true}" = "true" ]; then
   "${COMPOSE[@]}" up -d --build "${SERVICES[@]}"
@@ -185,4 +189,5 @@ wait_http "http://$DB_HOST:${ADMIN_WEB_PORT##*:}/" "admin-web"
 echo "[deploy] done"
 echo "  user-web : http://${USER_WEB_PORT##*:} (宝塔反代 https://${DOMAIN:-shiye.myhyw.asia})"
 echo "  admin-web: http://${ADMIN_WEB_PORT##*:} (宝塔反代 https://${ADMIN_DOMAIN:-admin.myhyw.asia})"
-echo "  下一步：在宝塔创建两个站点并反代到上面的 127.0.0.1 端口，申请 SSL。"
+echo "  panel    : 宝塔反代 https://panel.myhyw.asia -> 127.0.0.1:8888"
+echo "  备份/监控/恢复演练：见 docs/ops-hardening-2026-12-01.md"

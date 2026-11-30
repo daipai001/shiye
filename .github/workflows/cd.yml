@@ -39,6 +39,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push images
         shell: bash
+        env:
+          ACR_REGISTRY: ${{ vars.ACR_REGISTRY }}
+          ACR_NAMESPACE: ${{ vars.ACR_NAMESPACE }}
+          ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+          ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
         run: |
           set -euo pipefail
           owner=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
@@ -48,37 +53,66 @@ jobs:
             tag="sha-${GITHUB_SHA::7}"
           fi
 
+          acr_prefix=""
+          if [[ -n "${ACR_REGISTRY}" && -n "${ACR_NAMESPACE}" && -n "${ACR_USERNAME}" && -n "${ACR_PASSWORD}" ]]; then
+            echo "${ACR_PASSWORD}" | docker login "${ACR_REGISTRY}" -u "${ACR_USERNAME}" --password-stdin
+            acr_prefix="${ACR_REGISTRY}/${ACR_NAMESPACE}"
+            echo "ACR mirror enabled: ${acr_prefix}"
+          else
+            echo "ACR mirror disabled (set ACR_REGISTRY/ACR_NAMESPACE vars and ACR_USERNAME/ACR_PASSWORD secrets)"
+          fi
+
+          extra=()
+          if [[ -n "${acr_prefix}" ]]; then
+            extra=(-t "${acr_prefix}/shiye-user-api:${tag}" -t "${acr_prefix}/shiye-user-api:latest")
+          fi
           docker build \
             --build-arg INSTALL_OCR=${{ vars.INSTALL_OCR || 'true' }} \
             -t "${registry}/shiye-user-api:${tag}" \
             -t "${registry}/shiye-user-api:latest" \
+            "${extra[@]}" \
             -f backend/shiye-user-api/Dockerfile backend/shiye-user-api
 
+          extra=()
+          if [[ -n "${acr_prefix}" ]]; then
+            extra=(-t "${acr_prefix}/shiye-admin-api:${tag}" -t "${acr_prefix}/shiye-admin-api:latest")
+          fi
           docker build \
             -t "${registry}/shiye-admin-api:${tag}" \
             -t "${registry}/shiye-admin-api:latest" \
+            "${extra[@]}" \
             -f backend/shiye-admin-api/Dockerfile backend/shiye-admin-api
 
+          extra=()
+          if [[ -n "${acr_prefix}" ]]; then
+            extra=(-t "${acr_prefix}/shiye-user-web:${tag}" -t "${acr_prefix}/shiye-user-web:latest")
+          fi
           docker build \
             --build-arg VITE_API_BASE_URL=/api/v1 \
             -t "${registry}/shiye-user-web:${tag}" \
             -t "${registry}/shiye-user-web:latest" \
+            "${extra[@]}" \
             frontend/user-web
 
+          extra=()
+          if [[ -n "${acr_prefix}" ]]; then
+            extra=(-t "${acr_prefix}/shiye-admin-web:${tag}" -t "${acr_prefix}/shiye-admin-web:latest")
+          fi
           docker build \
             --build-arg VITE_ADMIN_API_BASE_URL=/admin/api/v1 \
             -t "${registry}/shiye-admin-web:${tag}" \
             -t "${registry}/shiye-admin-web:latest" \
+            "${extra[@]}" \
             frontend/admin-web
 
-          docker push "${registry}/shiye-user-api:${tag}"
-          docker push "${registry}/shiye-user-api:latest"
-          docker push "${registry}/shiye-admin-api:${tag}"
-          docker push "${registry}/shiye-admin-api:latest"
-          docker push "${registry}/shiye-user-web:${tag}"
-          docker push "${registry}/shiye-user-web:latest"
-          docker push "${registry}/shiye-admin-web:${tag}"
-          docker push "${registry}/shiye-admin-web:latest"
+          for image in shiye-user-api shiye-admin-api shiye-user-web shiye-admin-web; do
+            docker push "${registry}/${image}:${tag}"
+            docker push "${registry}/${image}:latest"
+            if [[ -n "${acr_prefix}" ]]; then
+              docker push "${acr_prefix}/${image}:${tag}"
+              docker push "${acr_prefix}/${image}:latest"
+            fi
+          done
 
   deploy:
     needs: images
@@ -94,7 +128,11 @@ jobs:
             set -e
             cd "${{ secrets.DEPLOY_PATH }}"
             export IMAGE_PREFIX="${{ vars.IMAGE_PREFIX }}"
-            export IMAGE_TAG=latest
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+              export IMAGE_TAG="${GITHUB_REF_NAME}"
+            else
+              export IMAGE_TAG="${{ vars.IMAGE_TAG }}"
+            fi
             docker compose pull
             docker compose up -d
             docker image prune -f

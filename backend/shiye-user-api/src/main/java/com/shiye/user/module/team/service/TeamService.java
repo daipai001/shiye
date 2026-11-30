@@ -53,6 +53,10 @@ public interface TeamService {
 
     boolean isMember(long userId, long teamId);
 
+    boolean ownsAnyTeam(long userId);
+
+    void removeAllMemberships(long userId);
+
     TeamQuota quota(long teamId);
 
     long countMembers(long teamId);

@@ -1,4 +1,4 @@
-const DEFAULT_API = 'http://localhost:18080/api/v1'
+const DEFAULT_API = 'https://shiye.myhyw.asia/api/v1'
 const BATCH_SIZE = 50
 
 const els = {

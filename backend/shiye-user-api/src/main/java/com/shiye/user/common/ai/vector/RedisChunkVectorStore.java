@@ -110,6 +110,38 @@ public class RedisChunkVectorStore implements ChunkVectorStore {
     }
 
     @Override
+    public void clearUser(long userId) {
+        try {
+            String userKey = userChunksKey(userId);
+            var chunkIds = redisTemplate.opsForSet().members(userKey);
+            if (chunkIds != null) {
+                for (String chunkId : chunkIds) {
+                    long id;
+                    try {
+                        id = Long.parseLong(chunkId);
+                    } catch (NumberFormatException ex) {
+                        continue;
+                    }
+                    String key = chunkKey(id);
+                    Object teamId = redisTemplate.opsForHash().get(key, "team_id");
+                    if (teamId != null) {
+                        try {
+                            redisTemplate.opsForSet().remove(
+                                    teamChunksKey(Long.parseLong(teamId.toString())), chunkId);
+                        } catch (NumberFormatException ignored) {
+                            // 跳过损坏的团队 ID
+                        }
+                    }
+                    redisTemplate.delete(key);
+                }
+            }
+            redisTemplate.delete(userKey);
+        } catch (RuntimeException ex) {
+            log.warn("clear user {} vectors failed: {}", userId, ex.getMessage());
+        }
+    }
+
+    @Override
     public void removeFromTeam(long teamId, long chunkId) {
         try {
             redisTemplate.opsForHash().delete(chunkKey(chunkId), "team_id");
