@@ -16,7 +16,7 @@
 - 宝塔 Nginx 新增三个站点：用户端/管理端反代到 25173/25174，面板反代到 127.0.0.1:8888；没有启动 Caddy，未占用 80/443。
 - SSL：`acme.sh` 申请 Let's Encrypt，证书在 `/www/server/panel/vhost/cert/{shiye,admin,panel}.myhyw.asia/`，已安装续期 reload 钩子。
 - Nginx 模板：`deploy/nginx/shiye.myhyw.asia.conf`、`deploy/nginx/admin.myhyw.asia.conf`、`deploy/nginx/panel.myhyw.asia.conf`。
-- 生产 `PULL_IMAGES=false`、`IMAGE_TAG=v0.46.0`：GHCR 拉取不稳定，当前镜像由本地构建后上传/加载；服务器上保留 `/opt/shiye/images` 离线镜像包。
+- 生产 `PULL_IMAGES=false`、`IMAGE_TAG=v0.46.3`：GHCR 拉取不稳定，当前镜像由本地构建后上传/加载；服务器上保留 `/opt/shiye/images` 离线镜像包。
 - 容器 `restart: unless-stopped`；核心容器 `json-file` 日志 10MB × 3 轮转；API 设置 `-Xmx512m` 上限。
 - 数据库迁移全部执行并记录在 `schema_migrations`。
 - 注册当前为邀请制：`REGISTRATION_INVITATION_REQUIRED=true`，邀请码在 `/root/shiye-invite-code.txt`（600）。
@@ -41,7 +41,7 @@
 - 宝塔面板：`https://panel.myhyw.asia/login` 已通过 Nginx 反代到 `127.0.0.1:8888`，浏览器可正常打开（面板会拦截 curl 的 User-Agent，浏览器不受影响）。
 - OCR：本地 OCR 镜像用 3 份真实 PDF 验证通过（见 `docs/ocr-test-2026-11-30.md`）；生产已启用，并用“27 届各学院拍摄时间表”验证：12.1s、READY、3181 字符。
 - 备份：`/opt/shiye/backups`，每日 04:15；包含 MySQL、Redis、uploads 卷和 SHA-256；已完成非空恢复演练（1 用户/1 资料/6 切片/3 条用量/1 个上传文件，行数与文件一致），并在清空测试数据后再次演练通过。
-- 账号注销：邀请码注册 → 上传 → 导出 ZIP → 注销；`users/articles/chunks/files/refresh_tokens` 和 Redis 用户键、uploads 文件均清零；团队 OWNER 注销返回 `40901`，解散团队后可注销。
+- 账号注销：邀请码注册 → 上传 → 导出 ZIP → 注销；`users/articles/chunks/files/refresh_tokens` 和 Redis 用户键、uploads 文件均清零；团队 OWNER 注销返回 `40901`，解散团队后可注销。注销后会二次清理并 `BGSAVE` 向量库，重启 Redis 后残留键仍为 0。
 - 前端 UI：Playwright 在生产验证 `/privacy`、`/terms`、邀请码输入、设置页“导出 ZIP”下载和“注销账号”弹窗，全部通过。
 - 监控：`shiye-ops-check` 每 5 分钟巡检，`--dry-run` 通过；GitHub Actions `uptime.yml` 外部拨测；云监控 agent 运行中。
 - 邮箱：`MAIL_ENABLED=false`，未配置 SMTP；相关接口返回 `50303` 或跳过发送。

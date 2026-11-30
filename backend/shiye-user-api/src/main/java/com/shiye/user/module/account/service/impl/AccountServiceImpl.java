@@ -137,6 +137,9 @@ public class AccountServiceImpl implements AccountService {
         accountDataMapper.deleteRagEvalCases(userId);
 
         authService.deleteUser(userId);
+        // 入库 worker 可能仍在收尾；再清一次并落盘，避免注销后残留向量或 Redis 重启复活。
+        vectorStore.clearUser(userId);
+        vectorStore.persist();
     }
 
     private AccountExport buildExport(long userId) {
