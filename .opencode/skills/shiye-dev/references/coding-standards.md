@@ -367,7 +367,7 @@ export async function listArticles(query: ArticleQuery): Promise<PageResult<Arti
 ### 3.1 目录
 
 ```
-user-extension/src/
+user-extension-wxt/entrypoints/
 ├─ background/       # service worker：书签、token、消息
 ├─ content/          # 悬浮球注入、正文提取
 ├─ panel/            # Vue 聊天面板
@@ -381,9 +381,9 @@ user-extension/src/
 
 - `bookmarks`：读书签。
 - `storage`：token/设置。
-- `activeTab`/`scripting`：按需注入。
-- `host_permissions`：只放后端域名。
+- `host_permissions`：只放后端域名；自定义 API 用 `optional_host_permissions` / Firefox `optional_permissions`。
 - 内容脚本匹配 http/https；跳过 `chrome://`、扩展商店、PDF 阅读器。
+- content script 不直接 fetch API，统一经 background 转发，避免网页 Origin CORS。
 
 ### 3.3 通信
 

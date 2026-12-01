@@ -30,7 +30,7 @@ description: Use for any ShiYe (拾页) development task. Before coding, audit d
 ## 项目事实
 
 - 根目录：`D:\项目\shiye`
-- 前台：`frontend/user-web`（15173）+ `frontend/user-extension` → `backend/shiye-user-api`（18080）
+- 前台：`frontend/user-web`（15173）+ `frontend/user-extension-wxt` → `backend/shiye-user-api`（18080）
 - 后台：`frontend/admin-web`（15174） → `backend/shiye-admin-api`（18081）
 - 共享：`backend/shiye-common`（只放基础设施）
 - 技术栈：Vue 3 + TS + Vite；Spring Boot 3 + Java 21 + MyBatis；MySQL 8；Redis Stack；Spring AI；SSE

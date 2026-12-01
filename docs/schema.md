@@ -329,7 +329,7 @@ admin_users 1 ── n model_prices / system_settings（updated_by）
 |---|---|---|---|---|
 | `id` | BIGINT UNSIGNED | 否 | AUTO_INCREMENT | 主键 |
 | `user_id` | BIGINT UNSIGNED | 否 | — | 用户 |
-| `browser` | VARCHAR(16) | 否 | — | CHROME / EDGE |
+| `browser` | VARCHAR(16) | 否 | — | CHROME / EDGE / FIREFOX |
 | `folder_id` | VARCHAR(128) | 否 | — | 浏览器书签 folderId |
 | `folder_path` | VARCHAR(512) | 否 | — | 文件夹路径 |
 | `is_primary` | TINYINT(1) | 否 | 0 | 是否主文件夹 |
@@ -354,7 +354,7 @@ admin_users 1 ── n model_prices / system_settings（updated_by）
 | `id` | BIGINT UNSIGNED | 否 | AUTO_INCREMENT | 主键 |
 | `user_id` | BIGINT UNSIGNED | 否 | — | 用户 |
 | `bookmark_folder_id` | BIGINT UNSIGNED | 是 | NULL | 对应 `bookmark_folders.id` |
-| `browser` | VARCHAR(16) | 否 | — | CHROME / EDGE |
+| `browser` | VARCHAR(16) | 否 | — | CHROME / EDGE / FIREFOX |
 | `folder_id` | VARCHAR(128) | 否 | — | 浏览器 folderId |
 | `folder_path` | VARCHAR(512) | 否 | — | 文件夹路径 |
 | `recursive` | TINYINT(1) | 否 | 1 | 包含子文件夹 |
