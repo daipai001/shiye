@@ -40,6 +40,14 @@ import type {
 type Mode = 'library' | 'page' | 'general';
 type Tab = 'chat' | 'save';
 
+const BALL_SIZE = 52;
+const VIEWPORT_MARGIN = 8;
+const DEFAULT_BALL_MARGIN = 24;
+const DEFAULT_PANEL_WIDTH = 480;
+const DEFAULT_PANEL_HEIGHT = 640;
+const MIN_PANEL_WIDTH = 360;
+const MIN_PANEL_HEIGHT = 420;
+
 interface ScopeOption {
   key: string;
   label: string;
@@ -86,6 +94,13 @@ const saveResult = ref('');
 const saveState = ref<'idle' | 'saving' | 'ok' | 'error'>('idle');
 const messagesEl = ref<HTMLElement | null>(null);
 const initialized = ref(false);
+const viewportWidth = ref(window.innerWidth);
+const viewportHeight = ref(window.innerHeight);
+const ballX = ref(window.innerWidth - DEFAULT_BALL_MARGIN - BALL_SIZE);
+const ballY = ref(window.innerHeight - DEFAULT_BALL_MARGIN - BALL_SIZE);
+const panelWidth = ref(DEFAULT_PANEL_WIDTH);
+const panelHeight = ref(DEFAULT_PANEL_HEIGHT);
+const ballPositionReady = ref(false);
 
 const visible = computed(() => {
   if (panelOpen.value) return true;
@@ -120,6 +135,229 @@ const modeHint = computed(() => {
   if (mode.value === 'general') return '通用问答不检索资料库，回答不带引用。';
   return '回答基于你的资料库，并附原文引用。';
 });
+
+const ballStyle = computed(() => ({
+  left: `${ballX.value}px`,
+  top: `${ballY.value}px`,
+}));
+
+const renderPanelWidth = computed(() => {
+  return Math.min(panelWidth.value, Math.max(260, viewportWidth.value - VIEWPORT_MARGIN * 2));
+});
+
+const renderPanelHeight = computed(() => {
+  return Math.min(panelHeight.value, Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2));
+});
+
+const panelStyle = computed(() => {
+  const width = renderPanelWidth.value;
+  const height = renderPanelHeight.value;
+  const margin = VIEWPORT_MARGIN;
+  const gap = 12;
+  const spaceAbove = ballY.value - margin;
+  const spaceBelow = viewportHeight.value - (ballY.value + BALL_SIZE) - margin;
+  const spaceLeft = ballX.value - margin;
+  const spaceRight = viewportWidth.value - (ballX.value + BALL_SIZE) - margin;
+  const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
+  const maxTop = Math.max(margin, viewportHeight.value - height - margin);
+
+  let left: number;
+  let top: number;
+  if (spaceAbove >= height + gap) {
+    left = clamp(ballX.value + BALL_SIZE - width, margin, maxLeft);
+    top = ballY.value - height - gap;
+  } else if (spaceBelow >= height + gap) {
+    left = clamp(ballX.value + BALL_SIZE - width, margin, maxLeft);
+    top = ballY.value + BALL_SIZE + gap;
+  } else if (spaceLeft >= width + gap) {
+    left = ballX.value - width - gap;
+    top = clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop);
+  } else if (spaceRight >= width + gap) {
+    left = ballX.value + BALL_SIZE + gap;
+    top = clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop);
+  } else {
+    left = clamp(ballX.value + BALL_SIZE - width, margin, maxLeft);
+    top = clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop);
+  }
+
+  return {
+    width: `${width}px`,
+    height: `${height}px`,
+    left: `${left}px`,
+    top: `${top}px`,
+  };
+});
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), Math.max(min, max));
+}
+
+function clampBallPosition() {
+  ballX.value = clamp(
+    ballX.value,
+    VIEWPORT_MARGIN,
+    Math.max(VIEWPORT_MARGIN, viewportWidth.value - BALL_SIZE - VIEWPORT_MARGIN),
+  );
+  ballY.value = clamp(
+    ballY.value,
+    VIEWPORT_MARGIN,
+    Math.max(VIEWPORT_MARGIN, viewportHeight.value - BALL_SIZE - VIEWPORT_MARGIN),
+  );
+}
+
+function defaultBallPosition() {
+  ballX.value = Math.max(VIEWPORT_MARGIN, viewportWidth.value - DEFAULT_BALL_MARGIN - BALL_SIZE);
+  ballY.value = Math.max(VIEWPORT_MARGIN, viewportHeight.value - DEFAULT_BALL_MARGIN - BALL_SIZE);
+}
+
+function applyUiPrefs(next: ExtensionSettings) {
+  if (next.ballPosition) {
+    ballX.value = next.ballPosition.x;
+    ballY.value = next.ballPosition.y;
+    ballPositionReady.value = true;
+    clampBallPosition();
+  } else if (!ballPositionReady.value) {
+    defaultBallPosition();
+    ballPositionReady.value = true;
+  }
+  if (Number.isFinite(next.panelWidth)) {
+    panelWidth.value = clamp(next.panelWidth, MIN_PANEL_WIDTH, viewportWidth.value - VIEWPORT_MARGIN * 2);
+  }
+  if (Number.isFinite(next.panelHeight)) {
+    panelHeight.value = clamp(next.panelHeight, MIN_PANEL_HEIGHT, viewportHeight.value - VIEWPORT_MARGIN * 2);
+  }
+}
+
+async function persistUiPrefs() {
+  await updateSettings({
+    ballPosition: {
+      x: Math.round(ballX.value),
+      y: Math.round(ballY.value),
+    },
+    panelWidth: Math.round(panelWidth.value),
+    panelHeight: Math.round(panelHeight.value),
+  });
+}
+
+function onWindowResize() {
+  viewportWidth.value = window.innerWidth;
+  viewportHeight.value = window.innerHeight;
+  clampBallPosition();
+  panelWidth.value = clamp(
+    panelWidth.value,
+    MIN_PANEL_WIDTH,
+    Math.max(260, viewportWidth.value - VIEWPORT_MARGIN * 2),
+  );
+  panelHeight.value = clamp(
+    panelHeight.value,
+    MIN_PANEL_HEIGHT,
+    Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2),
+  );
+}
+
+let ballDrag: {
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  moved: boolean;
+} | null = null;
+let suppressBallClickUntil = 0;
+
+function onBallPointerDown(event: PointerEvent) {
+  if (event.button !== 0) return;
+  ballDrag = {
+    startX: event.clientX,
+    startY: event.clientY,
+    originX: ballX.value,
+    originY: ballY.value,
+    moved: false,
+  };
+  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+}
+
+function onBallPointerMove(event: PointerEvent) {
+  if (!ballDrag) return;
+  const dx = event.clientX - ballDrag.startX;
+  const dy = event.clientY - ballDrag.startY;
+  if (!ballDrag.moved && Math.hypot(dx, dy) < 4) return;
+  ballDrag.moved = true;
+  ballX.value = clamp(
+    ballDrag.originX + dx,
+    VIEWPORT_MARGIN,
+    Math.max(VIEWPORT_MARGIN, viewportWidth.value - BALL_SIZE - VIEWPORT_MARGIN),
+  );
+  ballY.value = clamp(
+    ballDrag.originY + dy,
+    VIEWPORT_MARGIN,
+    Math.max(VIEWPORT_MARGIN, viewportHeight.value - BALL_SIZE - VIEWPORT_MARGIN),
+  );
+}
+
+function onBallPointerUp(event: PointerEvent) {
+  if (!ballDrag) return;
+  const moved = ballDrag.moved;
+  ballDrag = null;
+  try {
+    (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
+  } catch {
+    // 指针已释放
+  }
+  if (moved) {
+    suppressBallClickUntil = Date.now() + 250;
+    void persistUiPrefs();
+  }
+}
+
+function onBallClick() {
+  if (Date.now() < suppressBallClickUntil) return;
+  void togglePanel();
+}
+
+let resizeDrag: {
+  startX: number;
+  startY: number;
+  width: number;
+  height: number;
+} | null = null;
+
+function startResize(event: PointerEvent) {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  resizeDrag = {
+    startX: event.clientX,
+    startY: event.clientY,
+    width: panelWidth.value,
+    height: panelHeight.value,
+  };
+  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+}
+
+function onResizeMove(event: PointerEvent) {
+  if (!resizeDrag) return;
+  panelWidth.value = clamp(
+    resizeDrag.width + event.clientX - resizeDrag.startX,
+    Math.min(MIN_PANEL_WIDTH, viewportWidth.value - VIEWPORT_MARGIN * 2),
+    Math.max(260, viewportWidth.value - VIEWPORT_MARGIN * 2),
+  );
+  panelHeight.value = clamp(
+    resizeDrag.height + event.clientY - resizeDrag.startY,
+    Math.min(MIN_PANEL_HEIGHT, viewportHeight.value - VIEWPORT_MARGIN * 2),
+    Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2),
+  );
+}
+
+function endResize(event: PointerEvent) {
+  if (!resizeDrag) return;
+  resizeDrag = null;
+  try {
+    (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
+  } catch {
+    // 指针已释放
+  }
+  void persistUiPrefs();
+}
 
 function formatNumber(value: number): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}m`;
@@ -169,6 +407,7 @@ function addScopeIfMissing(key: string, type: string, id?: string | null) {
 
 async function refreshSettings(): Promise<void> {
   settings.value = await getSettings();
+  applyUiPrefs(settings.value);
 }
 
 async function initialize(force = false) {
@@ -677,6 +916,11 @@ function matchesShortcut(event: KeyboardEvent, shortcut?: string | null): boolea
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && panelOpen.value) {
+    event.preventDefault();
+    panelOpen.value = false;
+    return;
+  }
   if (isBlacklisted(serverSettings.value)) return;
   if (matchesShortcut(event, serverSettings.value?.shortcut)) {
     event.preventDefault();
@@ -699,6 +943,7 @@ let storageListener:
 onMounted(() => {
   void initialize();
   document.addEventListener('keydown', onKeydown, true);
+  window.addEventListener('resize', onWindowResize);
   browser.runtime.onMessage.addListener(onRuntimeMessage);
   storageListener = (changes, area) => {
     if (area !== 'local') return;
@@ -725,6 +970,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown, true);
+  window.removeEventListener('resize', onWindowResize);
   browser.runtime.onMessage.removeListener(onRuntimeMessage);
   if (storageListener) browser.storage.onChanged.removeListener(storageListener);
   abortController.value?.abort();
@@ -733,15 +979,18 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="visible" class="shiye-root">
-    <div v-if="panelOpen" class="panel">
+    <div v-if="panelOpen" class="panel" :style="panelStyle">
       <div class="panel-head">
-        <span class="brand">拾页<span>SHIYE</span></span>
+        <span class="brand">
+          <span class="brand-mark">拾</span>
+          <span class="brand-name">拾页<span>SHIYE</span></span>
+        </span>
         <span v-if="settings?.shiyeUser" class="head-email" :title="settings.shiyeUser.email">
           {{ settings.shiyeUser.email }}
         </span>
         <button v-if="connected" class="icon-btn" title="在网页端打开" @click="openWebChat">↗</button>
         <button class="icon-btn" title="插件设置" @click="openOptions">⚙</button>
-        <button class="icon-btn" title="关闭" @click="panelOpen = false">✕</button>
+        <button class="icon-btn" title="收起面板" @click="panelOpen = false">—</button>
       </div>
 
       <div v-if="!connected" class="auth-view">
@@ -824,6 +1073,7 @@ onBeforeUnmount(() => {
           <div class="chat-pane">
             <div ref="messagesEl" class="messages">
               <div v-if="!messages.length" class="chat-empty">
+                <span class="empty-mark">拾</span>
                 <b>问点什么？</b>
                 <p>回答只基于你资料库里的内容，并尽量给出引用。</p>
               </div>
@@ -897,8 +1147,28 @@ onBeforeUnmount(() => {
           </div>
         </template>
       </template>
+
+      <div
+        class="resize-handle"
+        title="拖动调整窗口大小"
+        @pointerdown="startResize"
+        @pointermove="onResizeMove"
+        @pointerup="endResize"
+        @pointercancel="endResize"
+      />
     </div>
 
-    <button v-else class="ball" title="拾页" @click="togglePanel">拾</button>
+    <button
+      class="ball"
+      :class="{ active: panelOpen }"
+      :style="ballStyle"
+      :title="panelOpen ? '收起拾页' : '拖动移动，点击打开'"
+      aria-label="拾页"
+      @pointerdown="onBallPointerDown"
+      @pointermove="onBallPointerMove"
+      @pointerup="onBallPointerUp"
+      @pointercancel="onBallPointerUp"
+      @click="onBallClick"
+    >拾</button>
   </div>
 </template>
