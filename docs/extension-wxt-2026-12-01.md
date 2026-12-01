@@ -50,9 +50,20 @@
 - 书签导入允许向 `PENDING` / `RUNNING` 任务追加，避免大文件夹跨批次时 worker 已启动导致失败。
 - 权限收窄为 `bookmarks`、`storage` + 拾页 API host；自定义 API 使用可选权限。
 
+## 生产部署（2026-12-01）
+
+- PR #1 已合并，`main` CI 9/9 通过。
+- tag `v0.48.0`，CD 已构建并推送镜像。
+- 生产 `shiye-user-api` 已升级到 `ghcr.io/daipai001/shiye-user-api:v0.48.0`，健康检查 `UP`。
+- 生产 CORS 已验证：
+  - `chrome-extension://test` → 200
+  - `moz-extension://test` → 200
+- Edge 生产冒烟通过：授权码连接、配额、通用问答、会话创建与清理。
+- 生产只重建了 `user-api`；其他服务仍为 `v0.47.0`，不影响运行。
+- `.env.production` 已备份为 `deploy/.env.production.bak.20261201162041`。
+
 ## 尚未验证
 
-- Firefox 真实浏览器临时加载和书签 API（构建已通过，需在 Firefox 109+ 手工验证）
-- 生产后端部署（`moz-extension://*` CORS、`FIREFOX` 枚举）
+- Firefox 真实浏览器临时加载和书签 API（构建、CORS、后端枚举已就绪，需在 Firefox 109+ 手工验证）
 - Chrome Web Store / Edge Add-ons / Firefox AMO 上架和审核
 - 自定义 API 域名授权弹窗（Chrome `permissions.request`）的交互回归
