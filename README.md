@@ -10,7 +10,7 @@
 ## 产品形态
 
 - **前台 Web**：资料库、文章详情、问答、设置、用量
-- **前台插件**：任意网页悬浮球、书签文件夹导入、收藏当前页
+- **前台插件**：任意网页悬浮球、会话历史、书签文件夹导入、收藏当前页（Chrome/Edge/Firefox）
 - **后台管理端**：独立 `admin-web`，用量与成本、导入/索引任务、模型与系统设置、RAG 评测、审计日志
 - **前台 API**：`shiye-user-api`，Web + 插件共用
 - **后台 API**：`shiye-admin-api`，管理端专用
@@ -20,7 +20,7 @@
 | 层 | 技术 |
 |---|---|
 | 前台 Web | Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus |
-| 前台插件 | Chrome MV3 + Vue 3 + TypeScript + Vite + Shadow DOM |
+| 前台插件 | WXT 0.21 + Vue 3 + TypeScript + Shadow DOM（Chrome/Edge MV3、Firefox MV2） |
 | 后台 Web | Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus |
 | 前台 API | Spring Boot 3 + Java 21 + MyBatis + Spring AI |
 | 后台 API | Spring Boot 3 + Java 21 + MyBatis |
@@ -43,7 +43,8 @@
 shiye/
 ├─ frontend/
 │  ├─ user-web/          # 前台 Web（Vue 3）
-│  ├─ user-extension/    # 前台插件（悬浮球 + 书签导入）
+│  ├─ user-extension-wxt/ # 前台插件（WXT + Vue 3，当前版本）
+│  ├─ user-extension/    # 前台插件 1.0.1（原生 JS，回退版本）
 │  └─ admin-web/         # 后台管理端（独立 Vue 3）
 ├─ backend/
 │  ├─ shiye-common/      # 共享基础库
@@ -138,13 +139,23 @@ npm run dev        # http://localhost:15174
 
 ### 4. 浏览器插件
 
+```bash
+cd frontend/user-extension-wxt
+npm install
+npm run build          # Chrome / Edge
+npm run build:firefox  # Firefox
+```
+
 1. Chrome/Edge 打开 `chrome://extensions`
 2. 打开“开发者模式”
-3. “加载已解压的扩展程序” → 选择 `frontend/user-extension`
+3. “加载已解压的扩展程序” → 选择 `frontend/user-extension-wxt/.output/chrome-mv3`
 4. 任意网页右下角会出现“拾”悬浮球；插件设置页可读取书签数量
 5. 在网页端「插件」页生成授权码，粘贴到插件设置页连接
-6. 连接后悬浮球支持资料库问答（流式 + 引用）、当前页问答（临时上下文，不落库）和收藏当前页
+6. 连接后悬浮球支持资料库问答（流式 + 引用）、当前页问答（临时上下文，不落库）、通用问答、会话历史和收藏当前页
 7. 书签导入后可开启「新增/修改/删除时自动同步」；移动进所选文件夹的书签会补导入
+8. Firefox：`about:debugging#/runtime/this-firefox` → 临时载入 `.output/firefox-mv2/manifest.json`
+
+插件 API 请求统一走 background service worker，避免网页 CORS 影响；生产 CORS 需要 `chrome-extension://*,moz-extension://*`。
 
 ### 5. Docker Compose
 
@@ -162,7 +173,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 
 ### 6. CI / CD
 
-- `.github/workflows/ci.yml`：push/PR 时跑后端单测、两个前端构建、插件语法检查，并启动 MySQL/Redis 跑真实 API smoke、团队 API smoke（创建团队 → 邀请 → 共享 → 标签/文件夹 → 配额 → 解散）、MySQL 备份恢复演练和 Prometheus/Alertmanager 配置校验。
+- `.github/workflows/ci.yml`：push/PR 时跑后端单测、两个前端构建、WXT 插件类型检查 / Chrome / Firefox 构建与 zip 打包，并启动 MySQL/Redis 跑真实 API smoke、团队 API smoke（创建团队 → 邀请 → 共享 → 标签/文件夹 → 配额 → 解散）、MySQL 备份恢复演练和 Prometheus/Alertmanager 配置校验。
 - `.github/workflows/cd.yml`：推送 `v*` tag 或手动触发，构建并推送四个镜像到 GHCR。
 - 可选 SSH 部署：配置仓库变量 `ENABLE_DEPLOY=true`、`IMAGE_PREFIX=ghcr.io/<owner>`，以及 secrets `DEPLOY_HOST` / `DEPLOY_USER` / `DEPLOY_SSH_KEY` / `DEPLOY_PATH`。
 
@@ -190,7 +201,9 @@ docker compose -f deploy/docker-compose.yml up -d --build
 - URL 规范化去重（锚点、`utm_*` 等追踪参数、尾斜杠）
 - `Idempotency-Key` 幂等、Redis 创建限流（5 次/分钟/用户）
 - 插件设置页：授权码连接、书签树、包含子文件夹、分批导入、最近任务与失败原因
-- 插件 v1.0.0：专用图标、可配置 HTTPS 后端、按需 host 权限、popup 连接状态和网页端入口、打包脚本与上架说明（`docs/extension-release.md`）
+- 插件 v1.1.0（WXT + Vue 3）：完整聊天面板、会话历史/重命名/删除、反馈、停止生成、失败重试、团队范围、书签导入任务、自动同步、服务端偏好、Chrome/Edge/Firefox 构建与 zip（`docs/extension-release.md`）
+- 插件 API 请求统一经 background 转发，content script 不受网页 CORS 限制；Firefox 已声明 AMO 数据收集权限
+- 旧版 v1.0.1（原生 JS）保留在 `frontend/user-extension` 作为回退
 - 用户端「插件」页生成授权码；资料库页显示最近导入任务
 
 书签导入 M2b（抓取/解析/切片/向量化）已打通：
@@ -298,7 +311,7 @@ RAG 问答闭环已打通：
 - 真实并发基线：3 并发/10 请求，10/10 成功，P50 1889ms、P95 2797ms，103,092 tokens / ¥0.070468
 - 前端已改为路由懒加载 + Element Plus 按需组件，主包从约 869KB 降到约 54KB（另有共享 client/select 块）
 - 测试与压测说明：`scripts/README.md`
-- 插件打包/上架：`docs/extension-release.md`
+- 插件打包/上架：`docs/extension-release.md`；WXT 1.1.0 回归记录：`docs/extension-wxt-2026-12-01.md`
 
 ## 已知缺口（下一阶段）
 
@@ -308,7 +321,7 @@ RAG 问答闭环已打通：
 - 管理端模型和系统设置均已支持在线编辑；预算告警已支持 Webhook，可在管理端测试发送。
 - 邀请码注册已接入，生产当前为邀请制；邮箱验证、邮件找回密码和团队邀请邮件已接入阿里云 DirectMail（`noreply@myhyw.asia`，465 SSL）。SPF 已修正，回信地址已验证；未配置时明确返回 `50303` 或跳过发送，不假装成功。
 - 扫描版 PDF：可选 Tesseract OCR 已接入；生产已启用（Tesseract 5.5 + `chi_sim`/`eng`），本地 3 份真实 PDF 和生产 1 份真实 PDF 已验证，见 `docs/ocr-test-2026-11-30.md` 和 `docs/production-2026-11-30.md`。
-- 插件商店上架：插件 1.0.1 包、图标和上架文档已就绪；默认后端已改为 `https://shiye.myhyw.asia/api/v1`。还需要开发者账号、商店截图和审核；隐私政策 URL 使用 `https://shiye.myhyw.asia/privacy`。
+- 插件商店上架：v1.1.0（WXT）包、图标、Firefox 数据声明和上架文档已就绪；默认后端为 `https://shiye.myhyw.asia/api/v1`。还需要开发者账号、商店截图和审核；隐私政策 URL 使用 `https://shiye.myhyw.asia/privacy`。
 - RediSearch HNSW 已接入并有 CI 集成测试；已完成 10 万切片本地规模测试（约 1.05GB / P95 4.83ms / 重建 5.8 分钟），见 `docs/hnsw-scale-2026-11-27.md`。4GB 生产服务器不建议直接上百万切片。
 - 数据清理任务已接入：过期 refresh token、授权码、幂等键和结束超过 30 天的入库任务。
 - 监控指标、告警规则、Alertmanager 转发、备份/恢复演练、团队 API smoke、Playwright 登录/业务/管理端 E2E、读接口和 AI/RAG 压测基线已接入；个人/团队/全站配额已加入预留流水与 15 分钟 TTL 回收；已完成项目文档真实语料评测，仍缺用户真实书签语料。
@@ -327,6 +340,6 @@ RAG 问答闭环已打通：
 1. 观察 QQ/其他邮箱的垃圾箱与 `Authentication-Results`，确认 SPF/DKIM/DMARC 长期稳定；详见 `docs/smtp-setup.md`。
 2. 配置 `OPS_ALERT_WEBHOOK_URL`（飞书/企微）和异地备份（OSS/rclone）；详见 `docs/ops-hardening-2026-12-01.md`。
 3. 用真实用户资料重跑 30 条评测，并用真实 DeepSeek/BGE 验证延迟、限流和成本。
-4. 插件商店上架；CORS 收窄到实际上架扩展 ID。
+4. 插件 v1.1.0 在 Edge/Firefox 真实回归后替换旧版；商店上架；生产 CORS 增加 `moz-extension://*` 并收窄到实际上架扩展 ID。
 5. 4GB 内存余量约 900MB，放量前扩容到 8GB；HNSW 等数据量到 3～5 万切片再评估。
 6. 可选：阿里云 ACR 恢复一键发布；当前生产用固定版本 tag + 手工加载镜像。

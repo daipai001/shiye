@@ -1,0 +1,229 @@
+:root {
+  --ink: #1c1c1a;
+  --muted: #7a7a74;
+  --faint: #9a9a94;
+  --line: #e5e2da;
+  --soft: #fbfaf7;
+  --ok: #16794f;
+  --bad: #b3372f;
+  --blue: #4b4bb7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  width: 330px;
+  background: #fff;
+  color: var(--ink);
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.popup {
+  padding: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.brand b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.version {
+  display: block;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.dot.on {
+  background: #2f9e6a;
+  box-shadow: 0 0 0 3px rgba(47, 158, 106, 0.14);
+}
+
+.user-line {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  margin-bottom: 10px;
+}
+
+.user-line b {
+  display: block;
+  font-size: 12.5px;
+}
+
+.user-line span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.quota {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.quota div {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+
+.quota span {
+  display: block;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.quota b {
+  display: block;
+  font-size: 11.5px;
+  margin-top: 1px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  cursor: pointer;
+}
+
+.switch-row b {
+  display: block;
+  font-size: 12.5px;
+}
+
+.switch-row small {
+  display: block;
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.switch-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+  flex: none;
+}
+
+.actions {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 9px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--ink);
+}
+
+.btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.btn.primary:hover {
+  background: #333330;
+}
+
+.btn.ghost {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.btn.ghost:hover {
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.notice {
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.notice.ok {
+  background: #eef8f2;
+  color: var(--ok);
+}
+
+.notice.error {
+  background: #fdf1ef;
+  color: var(--bad);
+}
+
+.foot {
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--faint);
+  font-size: 10px;
+}

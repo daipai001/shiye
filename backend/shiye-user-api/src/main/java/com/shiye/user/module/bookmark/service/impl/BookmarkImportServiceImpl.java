@@ -264,8 +264,9 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
         if (!folder.getId().equals(target.getBookmarkFolderId())) {
             throw new BizException(ErrorCode.VALIDATION_ERROR, "追加的文件夹与导入任务不一致");
         }
-        if (!BookmarkImportStatus.PENDING.name().equals(target.getStatus())) {
-            throw new BizException(ErrorCode.IMPORT_ALREADY_RUNNING, "导入任务已开始处理，无法继续追加");
+        if (!BookmarkImportStatus.PENDING.name().equals(target.getStatus())
+                && !BookmarkImportStatus.RUNNING.name().equals(target.getStatus())) {
+            throw new BizException(ErrorCode.IMPORT_ALREADY_RUNNING, "导入任务已结束，无法继续追加");
         }
 
         Set<String> existingHashes = new HashSet<>(itemMapper.findUrlHashes(targetId, userId));

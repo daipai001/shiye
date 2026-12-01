@@ -1,0 +1,58 @@
+# WXT 插件 1.1.0 本地回归记录（2026-12-01）
+
+## 环境
+
+- Windows 11 + Node 20.20.2 + npm 10.8.2
+- WXT 0.21.5、Vue 3.5.46、vue-tsc 2.2
+- Edge（Playwright 1.65.1 驱动，加载 `.output/chrome-mv3`）
+- 本地 `shiye-user-api`（MySQL 127.0.0.1:13306、Redis 127.0.0.1:16379、AI 关闭）
+- 测试账号：`ext-e2e@shiye.local`（本地库，邮箱已验证）
+
+## 自动化结果
+
+| # | 场景 | 结果 |
+|---|---|---|
+| 1 | `npm run compile`（vue-tsc） | 通过 |
+| 2 | `npm run build`（Chrome/Edge MV3） | 通过，约 227 KB |
+| 3 | `npm run build:firefox`（Firefox MV2） | 通过，约 227 KB |
+| 4 | 授权码连接、账号信息、配额、服务端偏好 | 通过 |
+| 5 | 读取浏览器书签、选择文件夹、2 条导入、任务列表 | 通过 |
+| 5.1 | 60 条书签跨 50 条批次导入（2 批） | 通过，任务 total=60 |
+| 6 | 内容脚本注入、悬浮球、打开面板 | 通过 |
+| 7 | 会话历史列表、打开历史消息 | 通过 |
+| 8 | 回答反馈（`POST /messages/{id}/feedback`） | 通过，数据库写入 `UP` |
+| 9 | 收藏当前页（`POST /articles/collect`） | 通过，资料 #2014 创建；重复收藏返回 duplicate |
+| 10 | 当前页问答请求（AI 关闭，错误展示） | 通过，正文提取和错误提示正常 |
+| 11 | Popup 连接状态、配额、用户信息 | 通过 |
+| 12 | Mock SSE：meta / citation / delta / usage / done | 通过，流式文本和引用渲染正确 |
+| 13 | Mock SSE：点击引用打开原文 | 通过，background 打开新标签页 |
+| 14 | Mock SSE：停止生成 + `POST /chat/{requestId}/cancel` | 通过，显示“已停止”并保留部分回答 |
+| 15 | 流式请求遇到 401 → refresh → 重试 | 通过，token 更新且面板消息未被重置 |
+| 16 | 连续新增 2 个书签自动同步 | 通过，background 串行排队，合并为 1 个任务（total=2） |
+| 17 | 书签文件夹 `browser=EDGE` 入库 | 通过；后端已支持 `FIREFOX` 枚举 |
+| 18 | 向 `RUNNING` 导入任务继续追加 | 通过，任务 total 50 → 51；后端允许 PENDING/RUNNING 追加 |
+
+## 关键架构修正
+
+最初 content script 直接 `fetch` 拾页 API，在普通网页上会带上页面 Origin，被 CORS 拦截。现改为：
+
+- content script → `browser.runtime.sendMessage` / `runtime.connect`
+- background 统一加 Bearer token、refresh token、执行 fetch 和 SSE
+- 非流式响应以 `{status,text}` 返回 content script
+- 流式响应由 background 解析 SSE，再通过 port 转发事件
+
+这样 Chrome/Edge/Firefox 都不依赖网页 Origin 的 CORS，生产 CORS 只需允许扩展来源。
+
+另外：
+
+- token 刷新只写 access/refresh token，不写 `shiyeUser`，避免刷新时重置打开的面板。
+- 书签自动同步在 background 串行排队；连续新增会追加到同一个任务。
+- 书签导入允许向 `PENDING` / `RUNNING` 任务追加，避免大文件夹跨批次时 worker 已启动导致失败。
+- 权限收窄为 `bookmarks`、`storage` + 拾页 API host；自定义 API 使用可选权限。
+
+## 尚未验证
+
+- Firefox 真实浏览器临时加载和书签 API（构建已通过，需在 Firefox 109+ 手工验证）
+- 生产后端部署（`moz-extension://*` CORS、`FIREFOX` 枚举）
+- Chrome Web Store / Edge Add-ons / Firefox AMO 上架和审核
+- 自定义 API 域名授权弹窗（Chrome `permissions.request`）的交互回归
