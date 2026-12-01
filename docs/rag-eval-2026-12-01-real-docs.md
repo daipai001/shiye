@@ -78,4 +78,4 @@ GET  /admin/api/v1/eval/runs/{id}
 POST /api/v1/articles/upload
 ```
 
-> 评测账号 `rag-eval-...@shiye.local` 为本次测试创建；测试完成后可删除，评测结果仍保留在本报告。
+> 评测账号 `rag-eval-...@shiye.local` 为本次测试创建，已禁用登录；评测数据保留在管理端供查看，不需要时可删除。评测结果同时记录在本报告。
