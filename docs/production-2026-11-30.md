@@ -29,6 +29,8 @@
 - `MAIL_ENABLED=true`：阿里云 DirectMail，发信地址 `noreply@myhyw.asia`；SMTP 465 SSL 已验证，应用已向 `1360555405@qq.com` 发出验证邮件并被用户确认收到/验证。SPF 已改为 `v=spf1 include:spf1.dm.aliyun.com -all`，回信地址已验证通过。
 - `OCR_ENABLED=true`，生产 user-api 镜像已安装 Tesseract 5.5 + `chi_sim`/`eng`；`OCR_MAX_PAGES=20`、`OCR_DPI=200`、`OCR_MIN_TEXT_CHARS=80`。
 - 管理员初始密码已重置，密码保存在服务器 `/root/shiye-admin-password.txt`（600）。
+- 宝塔面板密码已重置并开启 2FA；密码、TOTP 密钥和二维码在服务器 `/home/admin/bt-panel-password.txt`、`bt-panel-2fa.txt`、`bt-panel-2fa.png`（600）。登录后请保存到密码管理器并删除服务器明文。
+- 测试账号 `1360555405@qq.com` 密码已重置，显示名改为“拾页用户”；新密码在 `/home/admin/shiye-test-account-password.txt`（600）。
 - 账号注销与数据导出已上线；隐私政策/服务条款：`/privacy`、`/terms`。
 - 系统设置表为空，运行参数来自 `.env.production`。
 
