@@ -16,7 +16,7 @@
 - 宝塔 Nginx 新增三个站点：用户端/管理端反代到 25173/25174，面板反代到 127.0.0.1:8888；没有启动 Caddy，未占用 80/443。
 - SSL：`acme.sh` 申请 Let's Encrypt，证书在 `/www/server/panel/vhost/cert/{shiye,admin,panel}.myhyw.asia/`，已安装续期 reload 钩子。
 - Nginx 模板：`deploy/nginx/shiye.myhyw.asia.conf`、`deploy/nginx/admin.myhyw.asia.conf`、`deploy/nginx/panel.myhyw.asia.conf`。
-- 生产 `PULL_IMAGES=false`、`IMAGE_TAG=v0.46.4`：GHCR 拉取不稳定，当前镜像由本地构建后上传/加载；服务器上保留 `/opt/shiye/images` 离线镜像包。
+- 生产 `PULL_IMAGES=false`、`IMAGE_TAG=v0.47.0`：GHCR 拉取不稳定，当前镜像由本地构建后上传/加载；服务器上保留 `/opt/shiye/images` 离线镜像包。
 - 容器 `restart: unless-stopped`；核心容器 `json-file` 日志 10MB × 3 轮转；API 设置 `-Xmx512m` 上限。
 - 数据库迁移全部执行并记录在 `schema_migrations`。
 - 注册当前为邀请制：`REGISTRATION_INVITATION_REQUIRED=true`，邀请码在 `/root/shiye-invite-code.txt`（600）。
@@ -26,12 +26,12 @@
 - 生产环境文件：`/opt/shiye/deploy/.env.production`（600，未提交仓库）。
 - AI：DeepSeek + SiliconFlow，真实调用已验证。
 - `VECTOR_STORE=hash`（4GB 服务器暂不启用 HNSW）。
-- `MAIL_ENABLED=true`：阿里云 DirectMail，发信地址 `noreply@myhyw.asia`；SMTP 465 SSL 已验证，应用已向 `1360555405@qq.com` 发出验证邮件并被用户确认收到/验证。SPF 已改为 `v=spf1 include:spf1.dm.aliyun.com -all`，回信地址已验证通过。
+- `MAIL_ENABLED=true`：阿里云 DirectMail，发信地址 `noreply@myhyw.asia`；SMTP 465 SSL 已验证，应用已向 `1360555405@qq.com` 发出验证邮件并被用户确认收到/验证。SPF 已改为 `v=spf1 include:spf1.dm.aliyun.com -all`，回信地址已验证通过。SMTP 发送失败现在抛 `MailDeliveryException`，忘记密码/重发验证不再静默成功。
 - `OCR_ENABLED=true`，生产 user-api 镜像已安装 Tesseract 5.5 + `chi_sim`/`eng`；`OCR_MAX_PAGES=20`、`OCR_DPI=200`、`OCR_MIN_TEXT_CHARS=80`。
 - 管理员初始密码已重置，密码保存在服务器 `/root/shiye-admin-password.txt`（600）。
 - 宝塔面板密码已重置并开启 2FA；密码、TOTP 密钥和二维码在服务器 `/home/admin/bt-panel-password.txt`、`bt-panel-2fa.txt`、`bt-panel-2fa.png`（600）。登录后请保存到密码管理器并删除服务器明文。
 - 测试账号 `1360555405@qq.com` 密码已重置，显示名改为“拾页用户”；新密码在 `/home/admin/shiye-test-account-password.txt`（600）。
-- 账号注销与数据导出已上线；隐私政策/服务条款：`/privacy`、`/terms`。
+- 账号注销与数据导出已上线；导出同一用户每分钟最多 1 次，超过 5000 篇或 2000 万正文字符返回 `40901`。隐私政策/服务条款：`/privacy`、`/terms`。
 - 系统设置表为空，运行参数来自 `.env.production`。
 
 ## 验证结果
@@ -43,6 +43,8 @@
 - 宝塔面板：`https://panel.myhyw.asia/login` 已通过 Nginx 反代到 `127.0.0.1:8888`，浏览器可正常打开（面板会拦截 curl 的 User-Agent，浏览器不受影响）。
 - OCR：本地 OCR 镜像用 3 份真实 PDF 验证通过（见 `docs/ocr-test-2026-11-30.md`）；生产已启用，并用“27 届各学院拍摄时间表”验证：12.1s、READY、3181 字符。
 - 备份：`/opt/shiye/backups`，每日 04:15；包含 MySQL、Redis、uploads 卷和 SHA-256；已完成非空恢复演练（1 用户/1 资料/6 切片/3 条用量/1 个上传文件，行数与文件一致），并在清空测试数据后再次演练通过。
+- 真实 RAG 评测：10 份项目文档 / 18 条真实问题 / 真实 DeepSeek + BGE-M3；recall@5 1.0、答案正确率 0.9861、严格引用准确率 0.4907、平均 2712ms、总成本 ¥0.099686（见 `docs/rag-eval-2026-12-01-real-docs.md`）。
+- 真实并发基线：3 并发 / 10 请求，10/10 成功，P50 1889ms、P95 2797ms，103,092 tokens / ¥0.070468。
 - 账号注销：邀请码注册 → 上传 → 导出 ZIP → 注销；`users/articles/chunks/files/refresh_tokens` 和 Redis 用户键、uploads 文件均清零；团队 OWNER 注销返回 `40901`，解散团队后可注销。注销后会二次清理并 `BGSAVE` 向量库，重启 Redis 后残留键仍为 0。
 - 前端 UI：Playwright 在生产验证 `/privacy`、`/terms`、邀请码输入、设置页“导出 ZIP”下载和“注销账号”弹窗，全部通过。
 - 监控：`shiye-ops-check` 每 5 分钟巡检，`--dry-run` 通过；GitHub Actions `uptime.yml` 外部拨测；云监控 agent 运行中。

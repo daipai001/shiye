@@ -18,6 +18,14 @@ import java.util.List;
 public interface AccountDataMapper {
 
     @Select("""
+            SELECT COUNT(*) AS article_count,
+                   COALESCE(SUM(CHAR_LENGTH(content_text)), 0) AS content_chars
+            FROM articles
+            WHERE user_id = #{userId} AND deleted_at IS NULL
+            """)
+    AccountExportRows.ExportSizeRow findExportSize(@Param("userId") long userId);
+
+    @Select("""
             SELECT id, title, url, domain, summary, content_text, status, word_count,
                    team_id, created_at
             FROM articles

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shiye.common.api.ErrorCode;
 import com.shiye.common.exception.BizException;
 import com.shiye.user.common.ai.vector.ChunkVectorStore;
+import com.shiye.user.common.ratelimit.MinuteRateLimiter;
 import com.shiye.user.module.account.domain.dto.AccountDeleteRequest;
 import com.shiye.user.module.account.domain.entity.AccountExportRows;
 import com.shiye.user.module.account.domain.vo.AccountExport;
@@ -60,6 +61,13 @@ public class AccountServiceImpl implements AccountService {
     private final UserPluginSettingsService pluginSettingsService;
     private final AccountDataMapper accountDataMapper;
     private final ObjectMapper objectMapper;
+    private final MinuteRateLimiter rateLimiter;
+
+    @org.springframework.beans.factory.annotation.Value("${shiye.account.export.max-articles:5000}")
+    private int maxArticles = 5000;
+
+    @org.springframework.beans.factory.annotation.Value("${shiye.account.export.max-content-chars:20000000}")
+    private long maxContentChars = 20_000_000L;
 
     public AccountServiceImpl(AuthService authService,
                               TeamService teamService,
@@ -68,7 +76,8 @@ public class AccountServiceImpl implements AccountService {
                               UsageService usageService,
                               UserPluginSettingsService pluginSettingsService,
                               AccountDataMapper accountDataMapper,
-                              ObjectMapper objectMapper) {
+                              ObjectMapper objectMapper,
+                              MinuteRateLimiter rateLimiter) {
         this.authService = authService;
         this.teamService = teamService;
         this.fileAssetService = fileAssetService;
@@ -77,11 +86,26 @@ public class AccountServiceImpl implements AccountService {
         this.pluginSettingsService = pluginSettingsService;
         this.accountDataMapper = accountDataMapper;
         this.objectMapper = objectMapper;
+        this.rateLimiter = rateLimiter;
     }
 
     @Override
     @Transactional(readOnly = true)
     public void export(long userId, OutputStream outputStream) {
+        MinuteRateLimiter.RateLimitResult limit = rateLimiter.hit(
+                "account-export", String.valueOf(userId), 1);
+        if (limit != null && limit.exceeded()) {
+            throw new BizException(ErrorCode.RATE_LIMITED, "导出过于频繁，请 1 分钟后再试");
+        }
+        AccountExportRows.ExportSizeRow size = accountDataMapper.findExportSize(userId);
+        if (size != null) {
+            long articles = size.getArticleCount() == null ? 0 : size.getArticleCount();
+            long chars = size.getContentChars() == null ? 0 : size.getContentChars();
+            if (articles > maxArticles || chars > maxContentChars) {
+                throw new BizException(ErrorCode.CONFLICT,
+                        "数据量过大，请联系管理员分批导出");
+            }
+        }
         AccountExport export = buildExport(userId);
         String usageCsv = usageService.exportCsv(userId, null, null, null, null);
         try (ZipOutputStream zip = new ZipOutputStream(outputStream, StandardCharsets.UTF_8)) {
