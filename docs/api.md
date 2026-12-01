@@ -216,12 +216,12 @@ data: {"text":"你收藏的资料里..."}
 | 客户端 | API 前缀 | 说明 |
 |---|---|---|
 | `user-web` | `/api/v1` | 前台 Web |
-| `user-extension` | `/api/v1` | 插件，复用用户 token |
+| `user-extension-wxt` | `/api/v1` | 插件，复用用户 token |
 | `admin-web` | `/admin/api/v1` | 管理端，独立 token |
 
 ### 1.11 CORS
 
-- 用户 API 允许：`http://localhost:15173`、`http://127.0.0.1:15173`、`chrome-extension://<extension-id>`。
+- 用户 API 允许：`http://localhost:15173`、`http://127.0.0.1:15173`、`chrome-extension://<extension-id>`、`moz-extension://<extension-id>`。
 - 管理 API 允许：`http://localhost:15174`、`http://127.0.0.1:15174`。
 - 生产只填实际域名/扩展 ID 白名单，不要使用 `*`。
 - 预检请求允许 `Authorization`、`Content-Type`、`Idempotency-Key`、`X-Client`、`X-Client-Version`。
@@ -562,7 +562,7 @@ ZIP 内容：
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `id` | string | 主键 |
-| `browser` | string | CHROME/EDGE |
+| `browser` | string | CHROME/EDGE/FIREFOX |
 | `folderId` | string | 浏览器 folderId |
 | `folderPath` | string | 路径 |
 | `isPrimary` | boolean | 主文件夹 |
@@ -579,7 +579,7 @@ ZIP 内容：
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `browser` | string | 是 | CHROME/EDGE |
+| `browser` | string | 是 | CHROME/EDGE/FIREFOX |
 | `folderId` | string | 是 | ≤128 |
 | `folderPath` | string | 是 | ≤512 |
 | `isPrimary` | boolean | 否 | 默认 false |
@@ -632,7 +632,7 @@ ZIP 内容：
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `folder` | object | 是 | 文件夹元数据 |
-| `folder.browser` | string | 是 | CHROME/EDGE |
+| `folder.browser` | string | 是 | CHROME/EDGE/FIREFOX |
 | `folder.folderId` | string | 是 | 浏览器 folderId |
 | `folder.folderPath` | string | 是 | 路径 |
 | `folder.recursive` | boolean | 否 | 默认 true |
@@ -640,7 +640,7 @@ ZIP 内容：
 | `items[].title` | string | 否 | ≤512 |
 | `items[].url` | string | 是 | http/https，≤2048 |
 | `items[].parentPath` | string | 否 | ≤512 |
-| `importId` | string | 否 | 追加到已有的 `PENDING` 导入任务；用于超过 50 条时按批追加 |
+| `importId` | string | 否 | 追加到已有的 `PENDING` / `RUNNING` 导入任务；用于超过 50 条时按批追加 |
 
 **响应 `data`**
 

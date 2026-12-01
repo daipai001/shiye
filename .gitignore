@@ -48,3 +48,7 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+
+# WXT / browser extension
+**/.output/
+**/.wxt/
