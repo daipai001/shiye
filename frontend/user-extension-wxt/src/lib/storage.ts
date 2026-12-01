@@ -10,6 +10,11 @@ export interface AutoSyncFolder {
   recursive: boolean;
 }
 
+export interface BallPosition {
+  x: number;
+  y: number;
+}
+
 export interface ExtensionSettings {
   apiBaseUrl: string;
   ballEnabled: boolean;
@@ -20,6 +25,9 @@ export interface ExtensionSettings {
   shiyeAccessToken: string;
   shiyeRefreshToken: string;
   shiyeUser: UserSummary | null;
+  ballPosition: BallPosition | null;
+  panelWidth: number;
+  panelHeight: number;
 }
 
 export const DEFAULTS: ExtensionSettings = {
@@ -32,6 +40,9 @@ export const DEFAULTS: ExtensionSettings = {
   shiyeAccessToken: '',
   shiyeRefreshToken: '',
   shiyeUser: null,
+  ballPosition: null,
+  panelWidth: 480,
+  panelHeight: 640,
 };
 
 export async function getSettings(): Promise<ExtensionSettings> {
