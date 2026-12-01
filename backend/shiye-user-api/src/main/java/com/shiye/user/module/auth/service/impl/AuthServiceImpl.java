@@ -280,7 +280,12 @@ public class AuthServiceImpl implements AuthService {
         if (user.getEmailVerifiedAt() != null) {
             return;
         }
-        emailTokenService.sendVerification(user);
+        try {
+            emailTokenService.sendVerification(user);
+        } catch (RuntimeException ex) {
+            throw new BizException(ErrorCode.MAIL_UNAVAILABLE,
+                    "验证邮件发送失败，请稍后重试");
+        }
     }
 
     @Override
@@ -307,7 +312,8 @@ public class AuthServiceImpl implements AuthService {
         try {
             emailTokenService.sendPasswordReset(user);
         } catch (RuntimeException ex) {
-            // 不暴露邮箱是否存在，也不阻断接口
+            throw new BizException(ErrorCode.MAIL_UNAVAILABLE,
+                    "邮件发送失败，请稍后重试");
         }
     }
 

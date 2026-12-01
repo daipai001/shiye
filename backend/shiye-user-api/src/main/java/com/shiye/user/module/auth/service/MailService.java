@@ -59,7 +59,7 @@ public class MailService {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
             log.warn("mail enabled but JavaMailSender unavailable, skip '{}' to {}", subject, to);
-            return;
+            throw new MailDeliveryException("邮件发送器不可用");
         }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -70,8 +70,8 @@ public class MailService {
             sender.send(message);
             log.info("mail sent: '{}' to {}", subject, to);
         } catch (RuntimeException ex) {
-            // 邮件失败不能阻断注册/邀请等主流程
             log.warn("mail send failed '{}' to {}: {}", subject, to, ex.getMessage());
+            throw new MailDeliveryException("邮件发送失败", ex);
         }
     }
 

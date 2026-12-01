@@ -294,6 +294,8 @@ RAG 问答闭环已打通：
 - AI/RAG 压测：`scripts/mock-ai.mjs` + `scripts/load-test-chat.mjs`；10 VUs 下 229 请求、0 失败、15.27 RPS、P95 1111ms（服务端记录延迟平均 118ms）
 - 压测记录：`docs/load-test-2026-11-21.md`、`docs/load-test-2026-11-27.md`
 - RAG 评测：30 条回归用例，recall@5/引用/正确率 1.0，成本 ¥0.05028（见 `docs/rag-eval-2026-11-21.md`）
+- 真实项目文档评测：10 份真实文档、18 条用例、真实 DeepSeek + BGE-M3；recall@5 1.0、答案正确率 0.9861、严格引用准确率 0.4907，平均 2712ms，总成本 ¥0.099686（见 `docs/rag-eval-2026-12-01-real-docs.md`）
+- 真实并发基线：3 并发/10 请求，10/10 成功，P50 1889ms、P95 2797ms，103,092 tokens / ¥0.070468
 - 前端已改为路由懒加载 + Element Plus 按需组件，主包从约 869KB 降到约 54KB（另有共享 client/select 块）
 - 测试与压测说明：`scripts/README.md`
 - 插件打包/上架：`docs/extension-release.md`
@@ -309,10 +311,10 @@ RAG 问答闭环已打通：
 - 插件商店上架：插件 1.0.1 包、图标和上架文档已就绪；默认后端已改为 `https://shiye.myhyw.asia/api/v1`。还需要开发者账号、商店截图和审核；隐私政策 URL 使用 `https://shiye.myhyw.asia/privacy`。
 - RediSearch HNSW 已接入并有 CI 集成测试；已完成 10 万切片本地规模测试（约 1.05GB / P95 4.83ms / 重建 5.8 分钟），见 `docs/hnsw-scale-2026-11-27.md`。4GB 生产服务器不建议直接上百万切片。
 - 数据清理任务已接入：过期 refresh token、授权码、幂等键和结束超过 30 天的入库任务。
-- 监控指标、告警规则、Alertmanager 转发、备份/恢复演练、团队 API smoke、Playwright 登录/业务/管理端 E2E、读接口和 AI/RAG 压测基线已接入；个人/团队/全站配额已加入预留流水与 15 分钟 TTL 回收；仍缺真实用户数据下的 RAG 评测。
+- 监控指标、告警规则、Alertmanager 转发、备份/恢复演练、团队 API smoke、Playwright 登录/业务/管理端 E2E、读接口和 AI/RAG 压测基线已接入；个人/团队/全站配额已加入预留流水与 15 分钟 TTL 回收；已完成项目文档真实语料评测，仍缺用户真实书签语料。
 - 生产运维：`ops-check.sh` 每 5 分钟巡检站点/容器/磁盘/内存/备份/证书；GitHub Actions `uptime.yml` 做外部 HTTPS 拨测；阿里云云监控 agent 已运行。告警 Webhook 待配置。备份已覆盖 MySQL + Redis + uploads 卷并带 SHA-256，已完成非空恢复演练；异地 OSS/rclone 待配置。日志已轮转，API 已设 JVM 上限。
 - 流式问答线程池已可配置（默认 core=16 / max=32 / queue=100）；流结束后同步写入消息/引用/用量，数据库写入会影响端到端延迟。
-- 账号邮件能力已接入（邀请邮件、邮箱验证、邮件找回密码）；生产已配置阿里云 DirectMail，应用已成功发出验证邮件，待 SPF/回信地址验证后做最终投递确认。
+- 账号邮件能力已接入（邀请邮件、邮箱验证、邮件找回密码）；生产已配置阿里云 DirectMail，SPF/回信地址已验证，应用验证邮件已确认收到；SMTP 发送失败现在会抛出 `MailDeliveryException`，忘记密码/重发验证不再静默成功。
 - 问答限流（10 次/分钟/用户）和管理端操作限流（60 次/分钟/管理员）已接入；管理员登录/刷新另有 10 次/分钟 IP 限流。
 - 2026-11-22 代码审查修复了管理端编码路径权限绕过、团队会话配额绕过、GENERAL 问答、成员移除后团队历史访问、禁用用户立即失效、SSE 拒绝静默、未知接口 404 等问题，详见 `docs/code-review-2026-11-22.md`。
 - 向量召回已改为每 500 个切片一次 Redis pipeline，团队关键词改为 JOIN `articles.team_id`，检索只取 READY 文章；入库 `vector_id` 改为一条 SQL 批量写入；重新抓取在 FETCH/PARSE 失败时保留旧 READY 资料；个人/团队配额和全站预算都已加入原子预留/释放；同一资料的入库/重建索引已加 Redis 单文章锁；评测 worker 会将超时 RUNNING 自动标记为 FAILED；移除/退出成员会撤销其未使用邀请码。

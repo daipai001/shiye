@@ -5,7 +5,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.shiye.common.api.ErrorCode;
 import com.shiye.common.exception.BizException;
 import com.shiye.user.common.ai.vector.ChunkVectorStore;
+import com.shiye.user.common.ratelimit.MinuteRateLimiter;
 import com.shiye.user.module.account.domain.dto.AccountDeleteRequest;
+import com.shiye.user.module.account.domain.entity.AccountExportRows;
 import com.shiye.user.module.account.mapper.AccountDataMapper;
 import com.shiye.user.module.auth.domain.vo.UserSummary;
 import com.shiye.user.module.auth.service.AuthService;
@@ -44,10 +46,11 @@ class AccountServiceImplTest {
     private final UsageService usageService = mock(UsageService.class);
     private final UserPluginSettingsService pluginSettingsService = mock(UserPluginSettingsService.class);
     private final AccountDataMapper accountDataMapper = mock(AccountDataMapper.class);
+    private final MinuteRateLimiter rateLimiter = mock(MinuteRateLimiter.class);
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
     private final AccountServiceImpl service = new AccountServiceImpl(
             authService, teamService, fileAssetService, vectorStore, usageService,
-            pluginSettingsService, accountDataMapper, objectMapper);
+            pluginSettingsService, accountDataMapper, objectMapper, rateLimiter);
 
     @Test
     void rejectsDeletionWhenUserOwnsTeam() {
@@ -75,6 +78,30 @@ class AccountServiceImplTest {
         verify(authService).deleteUser(1L);
         verify(vectorStore, times(2)).clearUser(1L);
         verify(vectorStore).persist();
+    }
+
+    @Test
+    void rejectsTooFrequentExport() {
+        when(rateLimiter.hit("account-export", "1", 1))
+                .thenReturn(new MinuteRateLimiter.RateLimitResult(1, 0, 0, true));
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.export(1L, new ByteArrayOutputStream()));
+
+        assertEquals(ErrorCode.RATE_LIMITED, ex.getErrorCode());
+    }
+
+    @Test
+    void rejectsOversizedExport() {
+        AccountExportRows.ExportSizeRow size = new AccountExportRows.ExportSizeRow();
+        size.setArticleCount(1L);
+        size.setContentChars(20_000_001L);
+        when(accountDataMapper.findExportSize(1L)).thenReturn(size);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.export(1L, new ByteArrayOutputStream()));
+
+        assertEquals(ErrorCode.CONFLICT, ex.getErrorCode());
     }
 
     @Test

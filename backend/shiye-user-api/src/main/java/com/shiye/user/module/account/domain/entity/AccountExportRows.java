@@ -80,6 +80,12 @@ public final class AccountExportRows {
     }
 
     @Data
+    public static class ExportSizeRow {
+        private Long articleCount;
+        private Long contentChars;
+    }
+
+    @Data
     public static class FileRow {
         private Long id;
         private String originalName;
