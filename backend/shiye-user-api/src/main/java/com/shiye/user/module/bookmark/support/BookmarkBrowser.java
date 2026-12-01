@@ -7,7 +7,8 @@ import java.util.Locale;
 
 public enum BookmarkBrowser {
     CHROME,
-    EDGE;
+    EDGE,
+    FIREFOX;
 
     public static BookmarkBrowser parse(String value) {
         if (value == null || value.isBlank()) {
@@ -16,7 +17,7 @@ public enum BookmarkBrowser {
         try {
             return valueOf(value.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            throw new BizException(ErrorCode.VALIDATION_ERROR, "browser 仅支持 CHROME / EDGE");
+            throw new BizException(ErrorCode.VALIDATION_ERROR, "browser 仅支持 CHROME / EDGE / FIREFOX");
         }
     }
 }

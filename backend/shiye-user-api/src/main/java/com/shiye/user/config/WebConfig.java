@@ -22,7 +22,7 @@ public class WebConfig {
 
     @Bean
     public FilterRegistrationBean<CorsFilter> corsFilter(
-            @Value("${shiye.cors.allowed-origins:http://localhost:15173,http://127.0.0.1:15173,chrome-extension://*}")
+            @Value("${shiye.cors.allowed-origins:http://localhost:15173,http://127.0.0.1:15173,chrome-extension://*,moz-extension://*}")
             String allowedOrigins) {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(Arrays.stream(allowedOrigins.split(","))

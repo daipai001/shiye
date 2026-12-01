@@ -94,9 +94,10 @@
 
 ## 4. 插件 DoD
 
-- [ ] 权限最小化：bookmarks/storage/activeTab/scripting + 后端 host。
+- [ ] 权限最小化：bookmarks/storage + 后端 host；自定义 API 用可选权限。
 - [ ] content script 只注入 http/https，受限页面跳过。
 - [ ] 悬浮球用 Shadow DOM 隔离。
+- [ ] content script 的 API 请求经 background 转发，不依赖网页 Origin CORS。
 - [ ] token 存 chrome.storage.local，不存密码。
 - [ ] 未登录显示连接入口，不暴露资料库。
 - [ ] 书签导入分批 ≤ 50，去重/状态/失败可见。
