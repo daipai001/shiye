@@ -103,6 +103,8 @@ const panelLeft = ref(0);
 const panelTop = ref(0);
 const panelWidth = ref(DEFAULT_PANEL_WIDTH);
 const panelHeight = ref(DEFAULT_PANEL_HEIGHT);
+const panelAnchorRight = ref(true);
+const panelAnchorBottom = ref(true);
 const resizing = ref(false);
 const panelDragging = ref(false);
 const ballPositionReady = ref(false);
@@ -167,10 +169,12 @@ function anchoredPanelPosition(): { left: number; top: number } {
   const margin = VIEWPORT_MARGIN;
   const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
   const maxTop = Math.max(margin, viewportHeight.value - height - margin);
-  const anchorRight = ballX.value + BALL_SIZE / 2 > viewportWidth.value / 2;
-  const anchorBottom = ballY.value + BALL_SIZE / 2 > viewportHeight.value / 2;
-  const left = anchorRight ? ballX.value + BALL_SIZE - width : ballX.value;
-  const top = anchorBottom ? ballY.value + BALL_SIZE - height : ballY.value;
+  const left = panelAnchorRight.value
+    ? ballX.value + BALL_SIZE - width
+    : ballX.value;
+  const top = panelAnchorBottom.value
+    ? ballY.value + BALL_SIZE - height
+    : ballY.value;
   return {
     left: clamp(left, margin, maxLeft),
     top: clamp(top, margin, maxTop),
@@ -187,15 +191,13 @@ function updateAnchorFromPanel() {
   const width = renderPanelWidth.value;
   const height = renderPanelHeight.value;
   const margin = VIEWPORT_MARGIN;
-  const right = panelLeft.value + width / 2 > viewportWidth.value / 2;
-  const bottom = panelTop.value + height / 2 > viewportHeight.value / 2;
   ballX.value = clamp(
-    right ? panelLeft.value + width - BALL_SIZE : panelLeft.value,
+    panelAnchorRight.value ? panelLeft.value + width - BALL_SIZE : panelLeft.value,
     margin,
     Math.max(margin, viewportWidth.value - BALL_SIZE - margin),
   );
   ballY.value = clamp(
-    bottom ? panelTop.value + height - BALL_SIZE : panelTop.value,
+    panelAnchorBottom.value ? panelTop.value + height - BALL_SIZE : panelTop.value,
     margin,
     Math.max(margin, viewportHeight.value - BALL_SIZE - margin),
   );
@@ -224,6 +226,11 @@ function defaultBallPosition() {
   ballY.value = Math.max(VIEWPORT_MARGIN, viewportHeight.value - DEFAULT_BALL_MARGIN - BALL_SIZE);
 }
 
+function updateBallAnchorSides() {
+  panelAnchorRight.value = ballX.value + BALL_SIZE / 2 > viewportWidth.value / 2;
+  panelAnchorBottom.value = ballY.value + BALL_SIZE / 2 > viewportHeight.value / 2;
+}
+
 function applyUiPrefs(next: ExtensionSettings) {
   if (next.ballPosition) {
     ballX.value = next.ballPosition.x;
@@ -234,6 +241,8 @@ function applyUiPrefs(next: ExtensionSettings) {
     defaultBallPosition();
     ballPositionReady.value = true;
   }
+  panelAnchorRight.value = next.panelAnchorRight !== false;
+  panelAnchorBottom.value = next.panelAnchorBottom !== false;
   if (Number.isFinite(next.panelWidth)) {
     panelWidth.value = clamp(next.panelWidth, MIN_PANEL_WIDTH, viewportWidth.value - VIEWPORT_MARGIN * 2);
   }
@@ -249,6 +258,8 @@ async function persistUiPrefs() {
       x: Math.round(ballX.value),
       y: Math.round(ballY.value),
     },
+    panelAnchorRight: panelAnchorRight.value,
+    panelAnchorBottom: panelAnchorBottom.value,
     panelWidth: Math.round(panelWidth.value),
     panelHeight: Math.round(panelHeight.value),
   });
@@ -268,7 +279,11 @@ function onWindowResize() {
     MIN_PANEL_HEIGHT,
     Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2),
   );
-  if (panelOpen.value) positionPanel();
+  if (panelOpen.value) {
+    positionPanel();
+  } else {
+    updateBallAnchorSides();
+  }
 }
 
 let ballDrag: {
@@ -322,6 +337,7 @@ function onBallPointerUp(event: PointerEvent) {
   }
   if (moved) {
     suppressBallClickUntil = Date.now() + 250;
+    updateBallAnchorSides();
     void persistUiPrefs();
   }
 }
