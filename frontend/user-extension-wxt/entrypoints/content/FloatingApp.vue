@@ -40,7 +40,7 @@ import type {
 type Mode = 'library' | 'page' | 'general';
 type Tab = 'chat' | 'save';
 
-const BALL_SIZE = 52;
+const BALL_SIZE = 54;
 const VIEWPORT_MARGIN = 8;
 const DEFAULT_BALL_MARGIN = 24;
 const DEFAULT_PANEL_WIDTH = 480;
@@ -98,8 +98,11 @@ const viewportWidth = ref(window.innerWidth);
 const viewportHeight = ref(window.innerHeight);
 const ballX = ref(window.innerWidth - DEFAULT_BALL_MARGIN - BALL_SIZE);
 const ballY = ref(window.innerHeight - DEFAULT_BALL_MARGIN - BALL_SIZE);
+const panelLeft = ref(0);
+const panelTop = ref(0);
 const panelWidth = ref(DEFAULT_PANEL_WIDTH);
 const panelHeight = ref(DEFAULT_PANEL_HEIGHT);
+const panelOffset = ref<{ x: number; y: number } | null>(null);
 const ballPositionReady = ref(false);
 
 const visible = computed(() => {
@@ -149,7 +152,14 @@ const renderPanelHeight = computed(() => {
   return Math.min(panelHeight.value, Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2));
 });
 
-const panelStyle = computed(() => {
+const panelStyle = computed(() => ({
+  width: `${renderPanelWidth.value}px`,
+  height: `${renderPanelHeight.value}px`,
+  left: `${panelLeft.value}px`,
+  top: `${panelTop.value}px`,
+}));
+
+function defaultPanelPosition(): { left: number; top: number } {
   const width = renderPanelWidth.value;
   const height = renderPanelHeight.value;
   const margin = VIEWPORT_MARGIN;
@@ -161,32 +171,76 @@ const panelStyle = computed(() => {
   const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
   const maxTop = Math.max(margin, viewportHeight.value - height - margin);
 
-  let left: number;
-  let top: number;
   if (spaceAbove >= height + gap) {
-    left = clamp(ballX.value + BALL_SIZE - width, margin, maxLeft);
-    top = ballY.value - height - gap;
-  } else if (spaceBelow >= height + gap) {
-    left = clamp(ballX.value + BALL_SIZE - width, margin, maxLeft);
-    top = ballY.value + BALL_SIZE + gap;
-  } else if (spaceLeft >= width + gap) {
-    left = ballX.value - width - gap;
-    top = clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop);
-  } else if (spaceRight >= width + gap) {
-    left = ballX.value + BALL_SIZE + gap;
-    top = clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop);
-  } else {
-    left = clamp(ballX.value + BALL_SIZE - width, margin, maxLeft);
-    top = clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop);
+    return {
+      left: clamp(ballX.value + BALL_SIZE - width, margin, maxLeft),
+      top: ballY.value - height - gap,
+    };
   }
-
+  if (spaceBelow >= height + gap) {
+    return {
+      left: clamp(ballX.value + BALL_SIZE - width, margin, maxLeft),
+      top: ballY.value + BALL_SIZE + gap,
+    };
+  }
+  if (spaceLeft >= width + gap) {
+    return {
+      left: ballX.value - width - gap,
+      top: clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop),
+    };
+  }
+  if (spaceRight >= width + gap) {
+    return {
+      left: ballX.value + BALL_SIZE + gap,
+      top: clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop),
+    };
+  }
   return {
-    width: `${width}px`,
-    height: `${height}px`,
-    left: `${left}px`,
-    top: `${top}px`,
+    left: clamp(ballX.value + BALL_SIZE - width, margin, maxLeft),
+    top: clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop),
   };
-});
+}
+
+function positionPanel() {
+  const width = renderPanelWidth.value;
+  const height = renderPanelHeight.value;
+  const margin = VIEWPORT_MARGIN;
+  const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
+  const maxTop = Math.max(margin, viewportHeight.value - height - margin);
+  const base = panelOffset.value
+    ? {
+        left: ballX.value + panelOffset.value.x,
+        top: ballY.value + panelOffset.value.y,
+      }
+    : defaultPanelPosition();
+  panelLeft.value = clamp(base.left, margin, maxLeft);
+  panelTop.value = clamp(base.top, margin, maxTop);
+  panelOffset.value = {
+    x: panelLeft.value - ballX.value,
+    y: panelTop.value - ballY.value,
+  };
+}
+
+function syncPanelToBall() {
+  if (!panelOpen.value || !panelOffset.value) return;
+  const width = renderPanelWidth.value;
+  const height = renderPanelHeight.value;
+  const margin = VIEWPORT_MARGIN;
+  panelLeft.value = clamp(
+    ballX.value + panelOffset.value.x,
+    margin,
+    Math.max(margin, viewportWidth.value - width - margin),
+  );
+  panelTop.value = clamp(
+    ballY.value + panelOffset.value.y,
+    margin,
+    Math.max(margin, viewportHeight.value - height - margin),
+  );
+  panelOffset.value = {
+    x: panelLeft.value - ballX.value,
+    y: panelTop.value - ballY.value,
+  };
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
@@ -226,6 +280,10 @@ function applyUiPrefs(next: ExtensionSettings) {
   if (Number.isFinite(next.panelHeight)) {
     panelHeight.value = clamp(next.panelHeight, MIN_PANEL_HEIGHT, viewportHeight.value - VIEWPORT_MARGIN * 2);
   }
+  panelOffset.value = next.panelOffset
+    ? { x: next.panelOffset.x, y: next.panelOffset.y }
+    : null;
+  if (panelOpen.value) positionPanel();
 }
 
 async function persistUiPrefs() {
@@ -234,6 +292,12 @@ async function persistUiPrefs() {
       x: Math.round(ballX.value),
       y: Math.round(ballY.value),
     },
+    panelOffset: panelOffset.value
+      ? {
+          x: Math.round(panelOffset.value.x),
+          y: Math.round(panelOffset.value.y),
+        }
+      : null,
     panelWidth: Math.round(panelWidth.value),
     panelHeight: Math.round(panelHeight.value),
   });
@@ -253,6 +317,7 @@ function onWindowResize() {
     MIN_PANEL_HEIGHT,
     Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2),
   );
+  if (panelOpen.value) positionPanel();
 }
 
 let ballDrag: {
@@ -292,6 +357,7 @@ function onBallPointerMove(event: PointerEvent) {
     VIEWPORT_MARGIN,
     Math.max(VIEWPORT_MARGIN, viewportHeight.value - BALL_SIZE - VIEWPORT_MARGIN),
   );
+  syncPanelToBall();
 }
 
 function onBallPointerUp(event: PointerEvent) {
@@ -314,38 +380,91 @@ function onBallClick() {
   void togglePanel();
 }
 
+type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se';
+
 let resizeDrag: {
   startX: number;
   startY: number;
   width: number;
   height: number;
+  left: number;
+  top: number;
+  corner: ResizeCorner;
 } | null = null;
 
-function startResize(event: PointerEvent) {
+function startResize(event: PointerEvent, corner: ResizeCorner) {
   if (event.button !== 0) return;
   event.preventDefault();
   event.stopPropagation();
   resizeDrag = {
     startX: event.clientX,
     startY: event.clientY,
-    width: panelWidth.value,
-    height: panelHeight.value,
+    width: renderPanelWidth.value,
+    height: renderPanelHeight.value,
+    left: panelLeft.value,
+    top: panelTop.value,
+    corner,
   };
   (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
 }
 
 function onResizeMove(event: PointerEvent) {
   if (!resizeDrag) return;
-  panelWidth.value = clamp(
-    resizeDrag.width + event.clientX - resizeDrag.startX,
-    Math.min(MIN_PANEL_WIDTH, viewportWidth.value - VIEWPORT_MARGIN * 2),
-    Math.max(260, viewportWidth.value - VIEWPORT_MARGIN * 2),
-  );
-  panelHeight.value = clamp(
-    resizeDrag.height + event.clientY - resizeDrag.startY,
-    Math.min(MIN_PANEL_HEIGHT, viewportHeight.value - VIEWPORT_MARGIN * 2),
-    Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2),
-  );
+  const margin = VIEWPORT_MARGIN;
+  const dx = event.clientX - resizeDrag.startX;
+  const dy = event.clientY - resizeDrag.startY;
+  const minWidth = Math.min(MIN_PANEL_WIDTH, viewportWidth.value - margin * 2);
+  const minHeight = Math.min(MIN_PANEL_HEIGHT, viewportHeight.value - margin * 2);
+  const ballRight = ballX.value + BALL_SIZE;
+  const ballBottom = ballY.value + BALL_SIZE;
+  const startRight = resizeDrag.left + resizeDrag.width;
+  const startBottom = resizeDrag.top + resizeDrag.height;
+  const gap = 8;
+  let width = resizeDrag.width;
+  let height = resizeDrag.height;
+  let left = resizeDrag.left;
+  let top = resizeDrag.top;
+
+  let maxWidthEast = viewportWidth.value - margin - resizeDrag.left;
+  if (startRight <= ballX.value + 2) {
+    maxWidthEast = Math.min(maxWidthEast, ballX.value - gap - resizeDrag.left);
+  }
+  let maxWidthWest = startRight - margin;
+  if (resizeDrag.left >= ballRight - 2) {
+    maxWidthWest = Math.min(maxWidthWest, startRight - ballRight - gap);
+  }
+  let maxHeightSouth = viewportHeight.value - margin - resizeDrag.top;
+  if (startBottom <= ballY.value + 2) {
+    maxHeightSouth = Math.min(maxHeightSouth, ballY.value - gap - resizeDrag.top);
+  }
+  let maxHeightNorth = startBottom - margin;
+  if (resizeDrag.top >= ballBottom - 2) {
+    maxHeightNorth = Math.min(maxHeightNorth, startBottom - ballBottom - gap);
+  }
+
+  if (resizeDrag.corner.includes('e')) {
+    width = clamp(resizeDrag.width + dx, minWidth, Math.max(minWidth, maxWidthEast));
+  }
+  if (resizeDrag.corner.includes('w')) {
+    width = clamp(resizeDrag.width - dx, minWidth, Math.max(minWidth, maxWidthWest));
+    left = startRight - width;
+  }
+  if (resizeDrag.corner.includes('s')) {
+    height = clamp(resizeDrag.height + dy, minHeight, Math.max(minHeight, maxHeightSouth));
+  }
+  if (resizeDrag.corner.includes('n')) {
+    height = clamp(resizeDrag.height - dy, minHeight, Math.max(minHeight, maxHeightNorth));
+    top = startBottom - height;
+  }
+
+  panelLeft.value = left;
+  panelTop.value = top;
+  panelWidth.value = width;
+  panelHeight.value = height;
+  panelOffset.value = {
+    x: left - ballX.value,
+    y: top - ballY.value,
+  };
 }
 
 function endResize(event: PointerEvent) {
@@ -610,8 +729,12 @@ function newChat() {
 }
 
 async function togglePanel() {
-  panelOpen.value = !panelOpen.value;
-  if (!panelOpen.value) return;
+  if (panelOpen.value) {
+    panelOpen.value = false;
+    return;
+  }
+  positionPanel();
+  panelOpen.value = true;
   await initialize();
   if (connected.value) {
     try {
@@ -1148,27 +1271,29 @@ onBeforeUnmount(() => {
         </template>
       </template>
 
-      <div
-        class="resize-handle"
-        title="拖动调整窗口大小"
-        @pointerdown="startResize"
-        @pointermove="onResizeMove"
-        @pointerup="endResize"
-        @pointercancel="endResize"
-      />
+      <div class="resize-handle nw" title="拖动调整窗口大小" @pointerdown="startResize($event, 'nw')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
+      <div class="resize-handle ne" title="拖动调整窗口大小" @pointerdown="startResize($event, 'ne')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
+      <div class="resize-handle sw" title="拖动调整窗口大小" @pointerdown="startResize($event, 'sw')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
+      <div class="resize-handle se" title="拖动调整窗口大小" @pointerdown="startResize($event, 'se')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
     </div>
 
     <button
       class="ball"
-      :class="{ active: panelOpen }"
+      :class="{ active: panelOpen, connected }"
       :style="ballStyle"
       :title="panelOpen ? '收起拾页' : '拖动移动，点击打开'"
+      :aria-expanded="panelOpen"
       aria-label="拾页"
       @pointerdown="onBallPointerDown"
       @pointermove="onBallPointerMove"
       @pointerup="onBallPointerUp"
       @pointercancel="onBallPointerUp"
       @click="onBallClick"
-    >拾</button>
+    >
+      <span class="ball-label">{{ panelOpen ? '收起' : '问一问' }}</span>
+      <span class="ball-spark">✦</span>
+      <span class="ball-glyph">拾</span>
+      <span v-if="connected" class="ball-dot" />
+    </button>
   </div>
 </template>
