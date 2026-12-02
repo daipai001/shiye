@@ -136,6 +136,15 @@
   box-shadow: 0 24px 70px rgba(28, 28, 26, 0.18);
   overflow: hidden;
   pointer-events: auto;
+  transition:
+    left 0.18s ease,
+    top 0.18s ease,
+    width 0.18s ease,
+    height 0.18s ease;
+}
+
+.panel.resizing {
+  transition: none;
 }
 
 .panel-head {
