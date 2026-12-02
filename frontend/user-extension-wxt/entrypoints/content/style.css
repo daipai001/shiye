@@ -20,33 +20,109 @@
 .ball {
   position: fixed;
   z-index: 2;
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  border: 0;
-  background: #1c1c1a;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background:
+    radial-gradient(circle at 32% 24%, #4b4b45 0%, #272724 42%, #151513 100%);
   color: #fff;
-  font: 700 16px/1 "Segoe UI", "Microsoft YaHei", sans-serif;
+  display: grid;
+  place-items: center;
   cursor: grab;
   pointer-events: auto;
   touch-action: none;
-  box-shadow: 0 12px 30px rgba(28, 28, 26, 0.22);
-  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+  box-shadow:
+    0 14px 32px rgba(28, 28, 26, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.ball::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  pointer-events: none;
 }
 
 .ball:hover {
-  background: #353531;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 .ball:active {
   cursor: grabbing;
+  transform: scale(0.97);
 }
 
 .ball.active {
   box-shadow:
-    0 0 0 4px rgba(75, 75, 183, 0.14),
-    0 12px 30px rgba(28, 28, 26, 0.22);
+    0 0 0 4px rgba(75, 75, 183, 0.16),
+    0 14px 32px rgba(28, 28, 26, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.ball-glyph {
+  position: relative;
+  z-index: 1;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.ball-spark {
+  position: absolute;
+  top: 8px;
+  left: 11px;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 8px;
+  line-height: 1;
+  z-index: 1;
+}
+
+.ball-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #46b87a;
+  border: 2px solid #1c1c1a;
+  z-index: 2;
+  box-shadow: 0 0 0 2px rgba(70, 184, 122, 0.12);
+}
+
+.ball-label {
+  position: absolute;
+  right: 66px;
+  top: 50%;
+  transform: translateY(-50%) translateX(4px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #1c1c1a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(28, 28, 26, 0.18);
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 3;
+}
+
+.ball:hover .ball-label,
+.ball:focus-visible .ball-label {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.ball:focus-visible {
+  outline: 2px solid #4b4bb7;
+  outline-offset: 3px;
 }
 
 .panel {
@@ -611,24 +687,71 @@
 
 .resize-handle {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
   width: 16px;
   height: 16px;
-  cursor: nwse-resize;
   z-index: 3;
   touch-action: none;
+}
+
+.resize-handle.nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+
+.resize-handle.ne {
+  right: 0;
+  top: 0;
+  cursor: nesw-resize;
+}
+
+.resize-handle.sw {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+}
+
+.resize-handle.se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
 }
 
 .resize-handle::before {
   content: "";
   position: absolute;
+  width: 7px;
+  height: 7px;
+  border-style: solid;
+  border-color: #c9c7c1;
+  opacity: 0.85;
+}
+
+.resize-handle.nw::before {
+  left: 3px;
+  top: 3px;
+  border-width: 2px 0 0 2px;
+  border-radius: 2px 0 0 0;
+}
+
+.resize-handle.ne::before {
+  right: 3px;
+  top: 3px;
+  border-width: 2px 2px 0 0;
+  border-radius: 0 2px 0 0;
+}
+
+.resize-handle.sw::before {
+  left: 3px;
+  bottom: 3px;
+  border-width: 0 0 2px 2px;
+  border-radius: 0 0 0 2px;
+}
+
+.resize-handle.se::before {
   right: 3px;
   bottom: 3px;
-  width: 9px;
-  height: 9px;
-  border-right: 2px solid #c9c7c1;
-  border-bottom: 2px solid #c9c7c1;
+  border-width: 0 2px 2px 0;
   border-radius: 0 0 3px 0;
 }
 
