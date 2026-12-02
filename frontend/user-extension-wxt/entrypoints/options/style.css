@@ -571,6 +571,34 @@ a:hover {
   font-size: 10.5px;
 }
 
+.task-progress {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px dashed var(--line);
+}
+
+.task-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 11.5px;
+}
+
+.task-progress-head b {
+  color: var(--ink);
+}
+
+.task-progress-head span {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.task-failure-hint {
+  color: var(--busy);
+}
+
 .import-result {
   margin: 10px 0 0;
   font-size: 11px;

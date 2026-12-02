@@ -14,6 +14,7 @@ import {
   getQuota,
   getTags,
   importBookmarksBatch,
+  resumeImport,
   retryImport,
   updatePluginSettings,
 } from '../../src/lib/api';
@@ -80,6 +81,7 @@ const importing = ref(false);
 const importProgress = ref({ done: 0, total: 0 });
 const importMessage = ref('');
 const importResult = ref('');
+const activeTaskId = ref<string | null>(null);
 
 const tasks = ref<ImportTask[]>([]);
 const taskDetail = ref<ImportTask | null>(null);
@@ -106,11 +108,52 @@ const previewHint = computed(() => {
   return `本次将导入 ${previewLinks.value.length} 条链接${recursive.value ? '（含子文件夹）' : '（仅当前层）'}。`;
 });
 
+const selectedFolderTasks = computed(() => {
+  const folder = selectedFolder.value;
+  if (!folder) return [];
+  return tasks.value.filter((task) => (
+    task.folderPath === folder.path
+    || task.folderPath.endsWith(folder.path)
+    || folder.path.endsWith(task.folderPath)
+  ));
+});
+
+const selectedFolderRunningTask = computed(() => {
+  return selectedFolderTasks.value.find((task) => (
+    task.status === 'PENDING' || task.status === 'RUNNING'
+  )) || null;
+});
+
+const selectedFolderPausedTask = computed(() => {
+  return selectedFolderTasks.value.find((task) => task.status === 'PAUSED') || null;
+});
+
+const displayTask = computed(() => {
+  if (activeTaskId.value) {
+    const task = tasks.value.find((item) => item.id === activeTaskId.value);
+    if (task) return task;
+  }
+  return selectedFolderTasks.value[0] || null;
+});
+
+const taskDone = computed(() => {
+  const task = displayTask.value;
+  if (!task) return 0;
+  return task.success + task.failed + task.skipped;
+});
+
+const taskPercent = computed(() => {
+  const task = displayTask.value;
+  if (!task || !task.total) return '0%';
+  return `${Math.min(100, Math.round((taskDone.value / task.total) * 100))}%`;
+});
+
 const canImport = computed(() => {
   return connected.value
     && Boolean(selectedFolder.value)
     && previewLinks.value.length > 0
-    && !importing.value;
+    && !importing.value
+    && !selectedFolderPausedTask.value;
 });
 
 const progressPercent = computed(() => {
@@ -387,6 +430,7 @@ async function readBookmarks() {
       || browserFolders.value.find((folder) => folder.count > 0)
       || browserFolders.value[0];
     selectedFolderId.value = preferred?.id || fallback?.id || '';
+    activeTaskId.value = null;
     if (autoSyncEnabled.value) await persistAutoSync();
     flash(`已读取 ${browserFolders.value.length} 个书签文件夹`, 'ok');
   } catch (ex) {
@@ -398,6 +442,7 @@ async function readBookmarks() {
 
 function selectFolder(folder: BrowserBookmarkFolder) {
   selectedFolderId.value = folder.id;
+  activeTaskId.value = null;
   if (autoSyncEnabled.value) void persistAutoSync();
 }
 
@@ -436,6 +481,10 @@ async function startImport() {
     flash('请先选择书签文件夹', 'error');
     return;
   }
+  if (selectedFolderPausedTask.value) {
+    flash('该文件夹有暂停的导入任务，请先在下方恢复或取消', 'error');
+    return;
+  }
   const links = previewLinks.value;
   if (!links.length) {
     flash('当前范围没有可导入的链接', 'error');
@@ -448,7 +497,9 @@ async function startImport() {
   try {
     const browserName = detectBrowser();
     const batches = chunkLinks(links, 50);
-    let importId: string | undefined;
+    let importId: string | undefined = selectedFolderRunningTask.value?.id;
+    const appending = Boolean(importId);
+    activeTaskId.value = importId || null;
     for (const batch of batches) {
       const data = await importBookmarksBatch({
         folder: {
@@ -465,12 +516,15 @@ async function startImport() {
         importId,
       });
       importId = data.importId;
+      activeTaskId.value = importId;
       importProgress.value.done += batch.length;
       importMessage.value = `已提交 ${importProgress.value.done} / ${links.length} 条…`;
       await new Promise((resolve) => window.setTimeout(resolve, 50));
     }
-    importResult.value = `已提交 ${links.length} 条链接，后台正在抓取和索引。`;
-    flash('书签已提交导入，可在下方查看进度', 'ok');
+    importResult.value = appending
+      ? `已追加 ${links.length} 条链接到当前任务，后台会按批次继续抓取。`
+      : `已提交 ${links.length} 条链接，后台正在抓取和索引。`;
+    flash(importResult.value, 'ok');
     await Promise.all([loadTasks(), refreshServerData()]);
   } catch (ex) {
     importResult.value = `导入失败：${errorText(ex)}`;
@@ -548,6 +602,16 @@ async function retryTask(task: ImportTask) {
   }
 }
 
+async function resumeTask(task: ImportTask) {
+  try {
+    await resumeImport(task.id);
+    flash(`任务 #${task.id} 已恢复`, 'ok');
+    await loadTasks();
+  } catch (ex) {
+    flash(errorText(ex), 'error');
+  }
+}
+
 async function pollTasks() {
   if (!connected.value) return;
   const shouldPoll = importing.value || tasks.value.some((task) => ACTIVE_STATUSES.has(task.status));
@@ -567,7 +631,7 @@ onMounted(async () => {
   await readBookmarks();
   pollTimer = window.setInterval(() => {
     void pollTasks();
-  }, 5000);
+  }, 3000);
 });
 
 onUnmounted(() => {
@@ -777,11 +841,30 @@ onUnmounted(() => {
               </label>
               <p class="hint">{{ previewHint }}</p>
               <button class="btn primary" :disabled="!canImport" @click="startImport">
-                {{ importing ? '提交中…' : '开始导入' }}
+                {{ importing
+                  ? '提交中…'
+                  : selectedFolderPausedTask
+                    ? '任务已暂停'
+                    : selectedFolderRunningTask
+                      ? '追加到当前任务'
+                      : '开始导入' }}
               </button>
-              <div v-if="importing || importProgress.total" class="progress">
+              <div v-if="importing" class="progress">
                 <div class="progress-bar"><i :style="{ width: progressPercent }" /></div>
                 <span>{{ importMessage || `${importProgress.done} / ${importProgress.total}` }}</span>
+              </div>
+              <div v-if="displayTask" class="task-progress">
+                <div class="task-progress-head">
+                  <b>{{ statusLabel(displayTask.status) }}</b>
+                  <span>{{ taskDone }} / {{ displayTask.total }} · {{ taskPercent }}</span>
+                </div>
+                <div class="progress-bar"><i :style="{ width: taskPercent }" /></div>
+                <p class="hint">
+                  成功 {{ displayTask.success }} · 失败 {{ displayTask.failed }} · 跳过 {{ displayTask.skipped }}
+                </p>
+                <p v-if="displayTask.failed" class="hint task-failure-hint">
+                  登录页、控制台、纯前端应用（SPA）和内网地址通常无法抓取正文；点下方「查看条目」可看具体原因。
+                </p>
               </div>
               <p v-if="importResult" class="import-result">{{ importResult }}</p>
             </div>
@@ -814,6 +897,11 @@ onUnmounted(() => {
                   <button class="btn ghost small" @click="toggleTask(task)">
                     {{ taskDetail?.id === task.id ? '收起条目' : '查看条目' }}
                   </button>
+                  <button
+                    v-if="task.status === 'PAUSED'"
+                    class="btn ghost small"
+                    @click="resumeTask(task)"
+                  >恢复</button>
                   <button
                     v-if="canCancel(task)"
                     class="btn ghost small danger"

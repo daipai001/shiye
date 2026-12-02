@@ -328,6 +328,13 @@ export async function retryImport(importId: string): Promise<{ retried: number }
   });
 }
 
+export async function resumeImport(importId: string): Promise<{ status: string }> {
+  return request<{ status: string }>(`/bookmark-imports/${importId}/resume`, {
+    method: 'POST',
+    body: '{}',
+  });
+}
+
 export async function importBookmarksBatch(payload: {
   folder: {
     browser: string;
