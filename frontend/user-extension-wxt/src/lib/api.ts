@@ -350,6 +350,17 @@ export async function resumeImport(importId: string): Promise<{ status: string }
   });
 }
 
+export async function deleteImportTask(importId: string): Promise<void> {
+  await request<null>(`/bookmark-imports/${importId}`, { method: 'DELETE' });
+}
+
+export async function cleanupImportHistory(): Promise<{ deleted: number }> {
+  return request<{ deleted: number }>('/bookmark-imports/cleanup', {
+    method: 'POST',
+    body: '{}',
+  });
+}
+
 export async function importBookmarksBatch(payload: {
   folder: {
     browser: string;

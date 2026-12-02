@@ -54,7 +54,7 @@
 
 - PR #1 已合并，`main` CI 9/9 通过。
 - tag `v0.48.0`，CD 已构建并推送镜像。
-- 生产 `shiye-user-api` 已升级到 `v0.48.2`（含浏览器兜底、40905 重复导入判定），健康检查 `UP`。
+- 生产 `shiye-user-api` 已升级到 `v0.48.3`（浏览器兜底、40905 重复判定、历史任务删除/清理），健康检查 `UP`。
 - 生产 CORS 已验证：
   - `chrome-extension://test` → 200
   - `moz-extension://test` → 200
@@ -77,6 +77,8 @@
 - 导入交互收口：任务运行中禁用再次导入；新建任务按 READY 资料 URL 去重，全重复返回 `40905`；任务列表默认每个文件夹只显示最新一条，可切换全部历史。
 - 原生弹窗全部移除：设置页确认框改用 Element Plus `ElMessageBox`，内容面板重命名/删除改用 Shadow DOM 内的复用 Vue 对话框。
 - 生产 `v0.48.2` 已部署；Edge 回归：运行中任务按钮禁用、实时进度、浏览器兜底 Element 确认框、任务列表只看最新。
+- `v0.48.3` 新增 `DELETE /bookmark-imports/{id}` 和 `POST /bookmark-imports/cleanup`；本地验证删除单条（11→10）和批量清理（10→0），条目删除、资料保留；生产 cleanup 返回 200、无效任务 DELETE 返回 404。
+- 新增历史任务删除：`DELETE /bookmark-imports/{id}` + `POST /bookmark-imports/cleanup`；本地验证删除单条和批量清理，任务条目删除、已导入资料保留。
 - 悬浮球增加渐变、内圈、品牌标记、在线状态点和悬停「问一问」提示。
 - 面板移动、窗口变化时用 180ms 过渡平滑跟随。
 

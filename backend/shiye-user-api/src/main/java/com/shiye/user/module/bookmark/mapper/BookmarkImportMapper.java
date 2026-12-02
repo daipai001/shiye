@@ -1,6 +1,7 @@
 package com.shiye.user.module.bookmark.mapper;
 
 import com.shiye.user.module.bookmark.domain.entity.BookmarkImportEntity;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -133,4 +134,17 @@ public interface BookmarkImportMapper {
             WHERE i.id = #{id} AND i.user_id = #{userId}
             """)
     int refreshCounts(@Param("id") long id, @Param("userId") long userId);
+
+    @Select("""
+            SELECT id FROM bookmark_imports
+            WHERE user_id = #{userId}
+              AND status IN ('DONE', 'FAILED', 'CANCELLED')
+            """)
+    List<Long> findFinishedIds(@Param("userId") long userId);
+
+    @Delete("""
+            DELETE FROM bookmark_imports
+            WHERE id = #{id} AND user_id = #{userId}
+            """)
+    int delete(@Param("id") long id, @Param("userId") long userId);
 }

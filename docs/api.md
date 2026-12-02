@@ -685,6 +685,34 @@ ZIP 内容：
 
 ---
 
+#### DELETE `/bookmark-imports/{id}`
+
+**认证**：用户
+
+**用途**：删除已完成/失败/已取消的导入任务记录。
+
+- 运行中（PENDING/RUNNING/PAUSED）任务需先取消，否则返回 `40005`
+- 只删除任务和条目记录，**不删除已经导入的资料**
+- 响应：`null`
+
+**错误**：40005、40401、40301
+
+---
+
+#### POST `/bookmark-imports/cleanup`
+
+**认证**：用户
+
+**用途**：清理当前用户所有 `DONE/FAILED/CANCELLED` 导入任务及其条目；运行中的任务保留。
+
+**响应 `data`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `deleted` | number | 删除的任务数 |
+
+---
+
 #### GET `/bookmark-imports/{id}`
 
 **认证**：用户
