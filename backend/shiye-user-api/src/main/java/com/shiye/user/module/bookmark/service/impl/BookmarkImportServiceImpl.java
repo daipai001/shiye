@@ -7,6 +7,7 @@ import com.shiye.common.api.PageResult;
 import com.shiye.common.exception.BizException;
 import com.shiye.common.security.Hashes;
 import com.shiye.user.common.util.UrlNormalizer;
+import com.shiye.user.module.article.mapper.ArticleMapper;
 import com.shiye.user.module.article.service.ArticleIngestService;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportCreateRequest;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkItemCollectRequest;
@@ -54,6 +55,7 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
     private final BookmarkRateLimitService rateLimitService;
     private final ObjectMapper objectMapper;
     private final ArticleIngestService articleIngestService;
+    private final ArticleMapper articleMapper;
 
     public BookmarkImportServiceImpl(BookmarkImportMapper importMapper,
                                      BookmarkItemMapper itemMapper,
@@ -61,7 +63,8 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
                                      IdempotencyKeyMapper idempotencyKeyMapper,
                                      BookmarkRateLimitService rateLimitService,
                                      ObjectMapper objectMapper,
-                                     ArticleIngestService articleIngestService) {
+                                     ArticleIngestService articleIngestService,
+                                     ArticleMapper articleMapper) {
         this.importMapper = importMapper;
         this.itemMapper = itemMapper;
         this.folderService = folderService;
@@ -69,6 +72,7 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
         this.rateLimitService = rateLimitService;
         this.objectMapper = objectMapper;
         this.articleIngestService = articleIngestService;
+        this.articleMapper = articleMapper;
     }
 
     @Override
@@ -269,6 +273,13 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
         Map<String, PreparedItem> prepared = prepareItems(request.items());
         if (prepared.isEmpty()) {
             throw new BizException(ErrorCode.VALIDATION_ERROR, "没有可导入的有效 URL");
+        }
+        if (request.importId() == null || request.importId().isBlank()) {
+            int ready = articleMapper.countReadyByUrlHashes(userId, prepared.keySet());
+            if (ready >= prepared.size()) {
+                throw new BizException(ErrorCode.IMPORT_DUPLICATE,
+                        "这批链接已经全部导入过，没有需要新增的内容");
+            }
         }
 
         BookmarkFolderEntity folder = folderService.ensureFolder(

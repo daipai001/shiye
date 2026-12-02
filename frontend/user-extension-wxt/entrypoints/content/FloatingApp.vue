@@ -94,6 +94,12 @@ const saveResult = ref('');
 const saveState = ref<'idle' | 'saving' | 'ok' | 'error'>('idle');
 const messagesEl = ref<HTMLElement | null>(null);
 const panelEl = ref<HTMLElement | null>(null);
+const dialogMode = ref<'rename' | 'delete' | null>(null);
+const dialogTarget = ref<Conversation | null>(null);
+const dialogValue = ref('');
+const dialogError = ref('');
+const dialogBusy = ref(false);
+const dialogInputEl = ref<HTMLInputElement | null>(null);
 const initialized = ref(false);
 const viewportWidth = ref(window.innerWidth);
 const viewportHeight = ref(window.innerHeight);
@@ -1031,26 +1037,74 @@ async function savePage() {
   }
 }
 
-async function rename(conversation: Conversation) {
-  const title = window.prompt('重命名会话', conversation.title || '');
-  if (!title || title.trim() === conversation.title) return;
+function openRenameDialog(conversation: Conversation) {
+  dialogMode.value = 'rename';
+  dialogTarget.value = conversation;
+  dialogValue.value = conversation.title || '';
+  dialogError.value = '';
+  void nextTick(() => dialogInputEl.value?.focus());
+}
+
+function openDeleteDialog(conversation: Conversation) {
+  dialogMode.value = 'delete';
+  dialogTarget.value = conversation;
+  dialogValue.value = '';
+  dialogError.value = '';
+}
+
+function closeDialog() {
+  if (dialogBusy.value) return;
+  dialogMode.value = null;
+  dialogTarget.value = null;
+  dialogValue.value = '';
+  dialogError.value = '';
+}
+
+async function confirmDialog() {
+  const target = dialogTarget.value;
+  if (!target || !dialogMode.value || dialogBusy.value) return;
+  dialogError.value = '';
+  if (dialogMode.value === 'rename') {
+    const title = dialogValue.value.trim();
+    if (!title) {
+      dialogError.value = '会话标题不能为空';
+      return;
+    }
+    if (title === target.title) {
+      closeDialog();
+      return;
+    }
+    dialogBusy.value = true;
+    try {
+      await renameConversation(target.id, title);
+      await loadConversations();
+      dialogBusy.value = false;
+      closeDialog();
+    } catch (ex) {
+      dialogError.value = errorMessage(ex);
+      dialogBusy.value = false;
+    }
+    return;
+  }
+  dialogBusy.value = true;
   try {
-    await renameConversation(conversation.id, title.trim());
+    await deleteConversation(target.id);
+    if (conversationId.value === target.id) newChat();
     await loadConversations();
+    dialogBusy.value = false;
+    closeDialog();
   } catch (ex) {
-    error.value = errorMessage(ex);
+    dialogError.value = errorMessage(ex);
+    dialogBusy.value = false;
   }
 }
 
-async function remove(conversation: Conversation) {
-  if (!window.confirm(`删除会话「${conversation.title || '未命名'}」？`)) return;
-  try {
-    await deleteConversation(conversation.id);
-    if (conversationId.value === conversation.id) newChat();
-    await loadConversations();
-  } catch (ex) {
-    error.value = errorMessage(ex);
-  }
+function rename(conversation: Conversation) {
+  openRenameDialog(conversation);
+}
+
+function remove(conversation: Conversation) {
+  openDeleteDialog(conversation);
 }
 
 function matchesShortcut(event: KeyboardEvent, shortcut?: string | null): boolean {
@@ -1066,6 +1120,11 @@ function matchesShortcut(event: KeyboardEvent, shortcut?: string | null): boolea
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && dialogMode.value) {
+    event.preventDefault();
+    closeDialog();
+    return;
+  }
   if (event.key === 'Escape' && panelOpen.value) {
     event.preventDefault();
     closePanel();
@@ -1354,5 +1413,32 @@ onBeforeUnmount(() => {
       <span class="ball-glyph">拾</span>
       <span v-if="connected" class="ball-dot" />
     </button>
+
+    <div v-if="dialogMode" class="dialog-mask" @pointerdown.self="closeDialog">
+      <div class="dialog-card">
+        <div class="dialog-title">
+          {{ dialogMode === 'rename' ? '重命名会话' : '删除会话' }}
+        </div>
+        <p v-if="dialogMode === 'delete'" class="dialog-text">
+          确定删除「{{ dialogTarget?.title || '未命名会话' }}」？删除后历史消息不再显示。
+        </p>
+        <input
+          v-if="dialogMode === 'rename'"
+          ref="dialogInputEl"
+          v-model="dialogValue"
+          class="dialog-input"
+          maxlength="255"
+          placeholder="输入会话标题"
+          @keydown.enter.prevent="confirmDialog"
+        />
+        <p v-if="dialogError" class="dialog-error">{{ dialogError }}</p>
+        <div class="dialog-actions">
+          <button class="btn" :disabled="dialogBusy" @click="closeDialog">取消</button>
+          <button class="btn primary" :disabled="dialogBusy" @click="confirmDialog">
+            {{ dialogBusy ? '处理中…' : dialogMode === 'rename' ? '保存' : '删除' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

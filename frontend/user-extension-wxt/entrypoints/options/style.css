@@ -175,6 +175,12 @@ a:hover {
   margin-bottom: 14px;
 }
 
+.task-head-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
 .card-head h2 {
   margin: 0;
   font-size: 15px;

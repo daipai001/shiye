@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Mapper
@@ -35,6 +36,22 @@ public interface ArticleMapper {
             """)
     ArticleEntity findByUserAndUrlHashIncludingDeleted(@Param("userId") long userId,
                                                        @Param("urlHash") String urlHash);
+
+    @Select("""
+            <script>
+            SELECT COUNT(DISTINCT url_hash)
+            FROM articles
+            WHERE user_id = #{userId}
+              AND status = 'READY'
+              AND deleted_at IS NULL
+              AND url_hash IN
+              <foreach collection="urlHashes" item="urlHash" open="(" separator="," close=")">
+                #{urlHash}
+              </foreach>
+            </script>
+            """)
+    int countReadyByUrlHashes(@Param("userId") long userId,
+                              @Param("urlHashes") Collection<String> urlHashes);
 
     @Select("""
             SELECT id, user_id, team_id, title, url, url_hash, domain, source_type, author,
