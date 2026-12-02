@@ -36,6 +36,7 @@ public enum ErrorCode {
     IDEMPOTENCY_CONFLICT(40902, "幂等键冲突", 409),
     IMPORT_ALREADY_RUNNING(40903, "导入任务正在运行", 409),
     INGEST_IN_PROGRESS(40904, "资料正在处理中", 409),
+    IMPORT_DUPLICATE(40905, "链接已全部导入", 409),
 
     RATE_LIMITED(42901, "请求过于频繁", 429),
     USER_QUOTA_EXCEEDED(42902, "个人配额已用完", 429),

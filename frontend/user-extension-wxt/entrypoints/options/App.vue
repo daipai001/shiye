@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { ElMessageBox } from 'element-plus';
 import { browser } from 'wxt/browser';
 import {
   ApiError,
@@ -99,6 +100,7 @@ const importResult = ref('');
 const activeTaskId = ref<string | null>(null);
 
 const tasks = ref<ImportTask[]>([]);
+const showAllTasks = ref(false);
 const taskDetail = ref<ImportTask | null>(null);
 const taskItems = ref<ImportItem[]>([]);
 const taskItemsLoading = ref(false);
@@ -168,6 +170,16 @@ const fallbackPercent = computed(() => {
   return `${Math.round((fallbackProgress.value.done / fallbackProgress.value.total) * 100)}%`;
 });
 
+const visibleTasks = computed(() => {
+  if (showAllTasks.value) return tasks.value;
+  const seen = new Set<string>();
+  return tasks.value.filter((task) => {
+    if (seen.has(task.folderPath)) return false;
+    seen.add(task.folderPath);
+    return true;
+  });
+});
+
 function canBrowserFallback(task: ImportTask): boolean {
   return task.failed > 0
     && !ACTIVE_STATUSES.has(task.status)
@@ -179,6 +191,7 @@ const canImport = computed(() => {
     && Boolean(selectedFolder.value)
     && previewLinks.value.length > 0
     && !importing.value
+    && !selectedFolderRunningTask.value
     && !selectedFolderPausedTask.value;
 });
 
@@ -191,6 +204,23 @@ const initial = computed(() => {
   const text = me.value?.displayName || me.value?.email || '拾';
   return text.slice(0, 1).toUpperCase();
 });
+
+async function confirmAction(
+  message: string,
+  title = '确认',
+  type: 'warning' | 'info' = 'warning',
+): Promise<boolean> {
+  try {
+    await ElMessageBox.confirm(message, title, {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function flash(text: string, type: 'ok' | 'error' = 'ok') {
   notice.value = text;
@@ -394,7 +424,7 @@ async function connect() {
 }
 
 async function disconnect() {
-  if (!window.confirm('确定断开当前账号？本地令牌会被清除。')) return;
+  if (!(await confirmAction('确定断开当前账号？本地令牌会被清除。', '断开账号'))) return;
   await clearAuth();
   me.value = null;
   quota.value = null;
@@ -519,6 +549,10 @@ async function startImport() {
     flash('该文件夹有暂停的导入任务，请先在下方恢复或取消', 'error');
     return;
   }
+  if (selectedFolderRunningTask.value) {
+    flash('当前文件夹正在导入，请等待任务完成', 'error');
+    return;
+  }
   const links = previewLinks.value;
   if (!links.length) {
     flash('当前范围没有可导入的链接', 'error');
@@ -531,9 +565,8 @@ async function startImport() {
   try {
     const browserName = detectBrowser();
     const batches = chunkLinks(links, 50);
-    let importId: string | undefined = selectedFolderRunningTask.value?.id;
-    const appending = Boolean(importId);
-    activeTaskId.value = importId || null;
+    let importId: string | undefined;
+    activeTaskId.value = null;
     for (const batch of batches) {
       const data = await importBookmarksBatch({
         folder: {
@@ -558,14 +591,17 @@ async function startImport() {
     if (browserFallbackAuto.value && importId) {
       pendingAutoFallbackTaskId.value = importId;
     }
-    importResult.value = appending
-      ? `已追加 ${links.length} 条链接到当前任务，后台会按批次继续抓取。`
-      : `已提交 ${links.length} 条链接，后台正在抓取和索引。`;
+    importResult.value = `已提交 ${links.length} 条链接，后台正在抓取和索引。`;
     flash(importResult.value, 'ok');
     await Promise.all([loadTasks(), refreshServerData()]);
   } catch (ex) {
-    importResult.value = `导入失败：${errorText(ex)}`;
-    flash(importResult.value, 'error');
+    if (ex instanceof ApiError && ex.code === 40905) {
+      importResult.value = '这批书签已经全部导入过，没有需要新增的内容。';
+      flash(importResult.value, 'ok');
+    } else {
+      importResult.value = `导入失败：${errorText(ex)}`;
+      flash(importResult.value, 'error');
+    }
     await loadTasks();
   } finally {
     importing.value = false;
@@ -674,8 +710,9 @@ async function collectWithRetry(
 async function startBrowserFallback(task: ImportTask, auto = false) {
   if (fallbackRunning.value) return;
   if (!auto) {
-    const confirmed = window.confirm(
+    const confirmed = await confirmAction(
       `将依次在后台打开 ${task.failed} 个失败页面并抓取正文，可能需要几分钟。请保持此设置页打开，确定继续？`,
+      '浏览器兜底',
     );
     if (!confirmed) return;
   }
@@ -776,7 +813,7 @@ function canRetry(task: ImportTask): boolean {
 }
 
 async function cancelTask(task: ImportTask) {
-  if (!window.confirm(`取消导入任务 #${task.id}？未处理的条目会标记为跳过。`)) return;
+  if (!(await confirmAction(`取消导入任务 #${task.id}？未处理的条目会标记为跳过。`, '取消导入'))) return;
   try {
     await cancelImport(task.id);
     flash(`任务 #${task.id} 已取消`, 'ok');
@@ -1064,7 +1101,7 @@ onUnmounted(() => {
                   : selectedFolderPausedTask
                     ? '任务已暂停'
                     : selectedFolderRunningTask
-                      ? '追加到当前任务'
+                      ? '当前任务进行中…'
                       : '开始导入' }}
               </button>
               <div v-if="importing" class="progress">
@@ -1093,12 +1130,17 @@ onUnmounted(() => {
         <section class="card">
           <div class="card-head">
             <h2>最近导入</h2>
-            <button class="btn ghost small" :disabled="!connected" @click="loadTasks">刷新</button>
+            <div class="task-head-actions">
+              <button class="btn ghost small" @click="showAllTasks = !showAllTasks">
+                {{ showAllTasks ? '只看最新' : `全部任务 (${tasks.length})` }}
+              </button>
+              <button class="btn ghost small" :disabled="!connected" @click="loadTasks">刷新</button>
+            </div>
           </div>
           <p v-if="!connected" class="empty">连接账号后显示导入任务。</p>
-          <p v-else-if="!tasks.length" class="empty">还没有导入任务。</p>
+          <p v-else-if="!visibleTasks.length" class="empty">还没有导入任务。</p>
           <div v-else class="task-list">
-            <div v-for="task in tasks" :key="task.id" class="task-row">
+            <div v-for="task in visibleTasks" :key="task.id" class="task-row">
               <div class="task-main">
                 <div class="task-title">
                   <b>#{{ task.id }}</b>

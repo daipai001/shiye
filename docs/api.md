@@ -162,6 +162,7 @@
 | 40901 | 409 | CONFLICT | 唯一冲突/重复 |
 | 40902 | 409 | IDEMPOTENCY_CONFLICT | 幂等键冲突 |
 | 40903 | 409 | IMPORT_ALREADY_RUNNING | 导入任务运行中 |
+| 40905 | 409 | IMPORT_DUPLICATE | 链接已全部导入 |
 | 40904 | 409 | INGEST_IN_PROGRESS | 资料正在入库/重建索引 |
 | 42901 | 429 | RATE_LIMITED | 限流 |
 | 42902 | 429 | USER_QUOTA_EXCEEDED | 用户配额超限 |
@@ -650,13 +651,15 @@ ZIP 内容：
 | `status` | string | PENDING/RUNNING |
 | `total` | number | 收到条数 |
 
-**错误**：40001、40002、40902、40903、42901
+**错误**：40001、40002、40902、40903、40905、42901
 
 > 服务端按 `(user_id, browser, folderId)` upsert `bookmark_folders`；如需设为主文件夹，先调用 `POST /bookmark-folders`。
 >
 > **分批与去重**：单请求最多 50 条；更大的文件夹由插件先创建任务，再携带 `importId` 逐批追加。服务端对 URL 做规范化（去锚点、`utm_*` 等追踪参数、尾斜杠）后按 `url_hash` 去重；同一批内重复只保留一条，追加时已存在的条目不会重复创建。
 >
 > **并发**：不传 `importId` 创建新任务时，同一 `(user_id, browser, folderId)` 已有 `PENDING/RUNNING/PAUSED` 任务返回 `40903`。
+>
+> **重复**：新建任务前会按本批 URL 的 `url_hash` 检查用户已有 `READY` 资料；若全部已存在，返回 `40905`，不创建任务。部分重复时正常创建，重复条目由 worker 标记 `SKIPPED / DUPLICATE_URL`。
 >
 > **幂等**：`Idempotency-Key` 24 小时内重复提交且请求体一致时返回首次响应；相同 key 不同请求体返回 `40902`。追加批次建议每批使用独立 key。
 >
