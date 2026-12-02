@@ -14,6 +14,7 @@ import {
   getQuota,
   getTags,
   importBookmarksBatch,
+  collectImportItem,
   resumeImport,
   retryImport,
   updatePluginSettings,
@@ -78,6 +79,20 @@ const recursive = ref(true);
 const readingBookmarks = ref(false);
 const autoSyncEnabled = ref(false);
 const importing = ref(false);
+const browserFallbackAuto = ref(false);
+const fallbackRunning = ref(false);
+const fallbackTaskId = ref<string | null>(null);
+const fallbackCancel = ref(false);
+const fallbackProgress = ref({
+  done: 0,
+  total: 0,
+  success: 0,
+  failed: 0,
+  current: '',
+});
+const fallbackMessage = ref('');
+const fallbackResult = ref('');
+const pendingAutoFallbackTaskId = ref<string | null>(null);
 const importProgress = ref({ done: 0, total: 0 });
 const importMessage = ref('');
 const importResult = ref('');
@@ -147,6 +162,17 @@ const taskPercent = computed(() => {
   if (!task || !task.total) return '0%';
   return `${Math.min(100, Math.round((taskDone.value / task.total) * 100))}%`;
 });
+
+const fallbackPercent = computed(() => {
+  if (!fallbackProgress.value.total) return '0%';
+  return `${Math.round((fallbackProgress.value.done / fallbackProgress.value.total) * 100)}%`;
+});
+
+function canBrowserFallback(task: ImportTask): boolean {
+  return task.failed > 0
+    && !ACTIVE_STATUSES.has(task.status)
+    && !fallbackRunning.value;
+}
 
 const canImport = computed(() => {
   return connected.value
@@ -227,6 +253,14 @@ async function loadLocal() {
   settings.value = await getSettings();
   apiBaseInput.value = settings.value.apiBaseUrl;
   autoSyncEnabled.value = settings.value.autoSyncEnabled;
+  browserFallbackAuto.value = settings.value.browserFallbackEnabled;
+}
+
+async function onAutoFallbackChange() {
+  await updateSettings({
+    browserFallbackEnabled: browserFallbackAuto.value,
+  });
+  await loadLocal();
 }
 
 async function loadAll() {
@@ -521,6 +555,9 @@ async function startImport() {
       importMessage.value = `已提交 ${importProgress.value.done} / ${links.length} 条…`;
       await new Promise((resolve) => window.setTimeout(resolve, 50));
     }
+    if (browserFallbackAuto.value && importId) {
+      pendingAutoFallbackTaskId.value = importId;
+    }
     importResult.value = appending
       ? `已追加 ${links.length} 条链接到当前任务，后台会按批次继续抓取。`
       : `已提交 ${links.length} 条链接，后台正在抓取和索引。`;
@@ -551,13 +588,172 @@ async function loadTasks() {
 async function loadTaskItems(importId: string) {
   taskItemsLoading.value = true;
   try {
-    const page = await getImportItems(importId, 100);
+    const page = await getImportItems(importId, 1, 100);
     taskItems.value = page.items;
   } catch {
     taskItems.value = [];
   } finally {
     taskItemsLoading.value = false;
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function loadFailedItems(importId: string): Promise<ImportItem[]> {
+  const failed: ImportItem[] = [];
+  for (let page = 1; page <= 5; page += 1) {
+    const data = await getImportItems(importId, page, 100);
+    failed.push(...data.items.filter((item) => item.status === 'FAILED'));
+    if (failed.length >= data.total || data.items.length < 100) break;
+  }
+  return failed;
+}
+
+async function waitForTabReady(tabId: number): Promise<void> {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      const tab = await browser.tabs.get(tabId);
+      if (tab.status === 'complete') return;
+    } catch {
+      // 标签页可能已被关闭
+    }
+    await sleep(500);
+  }
+}
+
+async function extractFromTab(tabId: number): Promise<{
+  url: string;
+  title: string;
+  content: string;
+}> {
+  await waitForTabReady(tabId);
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      const response = (await browser.tabs.sendMessage(tabId, {
+        type: 'EXTRACT_PAGE',
+      })) as {
+        ok?: boolean;
+        url?: string;
+        title?: string;
+        content?: string;
+      } | undefined;
+      if (response?.ok && (response.content || '').trim().length >= 50) {
+        return {
+          url: response.url || '',
+          title: response.title || '',
+          content: response.content || '',
+        };
+      }
+    } catch {
+      // content script 可能还没注入，稍后重试
+    }
+    await sleep(800);
+  }
+  throw new Error('没有提取到有效正文');
+}
+
+async function collectWithRetry(
+  importId: string,
+  itemId: string,
+  payload: { title: string; content: string },
+): Promise<void> {
+  try {
+    await collectImportItem(importId, itemId, payload);
+  } catch (ex) {
+    if (ex instanceof ApiError && (ex.status === 429 || ex.code === 42901)) {
+      await sleep(2500);
+      await collectImportItem(importId, itemId, payload);
+      return;
+    }
+    throw ex;
+  }
+}
+
+async function startBrowserFallback(task: ImportTask, auto = false) {
+  if (fallbackRunning.value) return;
+  if (!auto) {
+    const confirmed = window.confirm(
+      `将依次在后台打开 ${task.failed} 个失败页面并抓取正文，可能需要几分钟。请保持此设置页打开，确定继续？`,
+    );
+    if (!confirmed) return;
+  }
+  pendingAutoFallbackTaskId.value = null;
+  fallbackRunning.value = true;
+  fallbackCancel.value = false;
+  fallbackTaskId.value = task.id;
+  fallbackProgress.value = {
+    done: 0,
+    total: 0,
+    success: 0,
+    failed: 0,
+    current: '',
+  };
+  fallbackMessage.value = '正在读取失败条目…';
+  fallbackResult.value = '';
+  try {
+    const failed = await loadFailedItems(task.id);
+    fallbackProgress.value.total = failed.length;
+    if (!failed.length) {
+      fallbackResult.value = '没有可兜底的失败条目。';
+      return;
+    }
+    for (let index = 0; index < failed.length; index += 1) {
+      if (fallbackCancel.value) break;
+      const item = failed[index];
+      if (!item) continue;
+      fallbackProgress.value.current = item.title || item.url;
+      fallbackMessage.value = `正在抓取 ${index + 1} / ${failed.length}：${fallbackProgress.value.current}`;
+      let tabId: number | undefined;
+      try {
+        const tab = await browser.tabs.create({ url: item.url, active: false });
+        tabId = tab.id;
+        if (!tabId) throw new Error('无法打开标签页');
+        const extracted = await extractFromTab(tabId);
+        if (
+          /login|signin|passport/i.test(extracted.url)
+          && !/login|signin|passport/i.test(item.url)
+        ) {
+          throw new Error('页面跳转到登录页');
+        }
+        await collectWithRetry(task.id, item.id, {
+          title: extracted.title || item.title || item.url,
+          content: extracted.content,
+        });
+        fallbackProgress.value.success += 1;
+      } catch (ex) {
+        fallbackProgress.value.failed += 1;
+        fallbackMessage.value = `${index + 1} / ${failed.length} 失败：${errorText(ex)}`;
+      } finally {
+        if (tabId) {
+          try {
+            await browser.tabs.remove(tabId);
+          } catch {
+            // 标签页已关闭
+          }
+        }
+        fallbackProgress.value.done += 1;
+        await sleep(250);
+      }
+    }
+    fallbackResult.value = fallbackCancel.value
+      ? `已停止：成功 ${fallbackProgress.value.success}，失败 ${fallbackProgress.value.failed}。`
+      : `浏览器兜底完成：成功 ${fallbackProgress.value.success}，失败 ${fallbackProgress.value.failed}，共 ${fallbackProgress.value.total} 条。`;
+    flash(fallbackResult.value, fallbackProgress.value.failed ? 'error' : 'ok');
+    await loadTasks();
+    if (taskDetail.value?.id === task.id) await loadTaskItems(task.id);
+  } catch (ex) {
+    fallbackResult.value = `浏览器兜底失败：${errorText(ex)}`;
+    flash(fallbackResult.value, 'error');
+  } finally {
+    fallbackRunning.value = false;
+    fallbackMessage.value = '';
+  }
+}
+
+function cancelBrowserFallback() {
+  fallbackCancel.value = true;
 }
 
 async function toggleTask(task: ImportTask) {
@@ -614,7 +810,10 @@ async function resumeTask(task: ImportTask) {
 
 async function pollTasks() {
   if (!connected.value) return;
-  const shouldPoll = importing.value || tasks.value.some((task) => ACTIVE_STATUSES.has(task.status));
+  const shouldPoll = importing.value
+    || fallbackRunning.value
+    || Boolean(pendingAutoFallbackTaskId.value)
+    || tasks.value.some((task) => ACTIVE_STATUSES.has(task.status));
   if (!shouldPoll) return;
   await loadTasks();
   if (taskDetail.value) {
@@ -622,6 +821,16 @@ async function pollTasks() {
     if (current) {
       taskDetail.value = current;
       await loadTaskItems(current.id);
+    }
+  }
+  const pendingId = pendingAutoFallbackTaskId.value;
+  if (pendingId && !fallbackRunning.value) {
+    const task = tasks.value.find((item) => item.id === pendingId);
+    if (task && !ACTIVE_STATUSES.has(task.status)) {
+      pendingAutoFallbackTaskId.value = null;
+      if (task.failed > 0) {
+        void startBrowserFallback(task, true);
+      }
     }
   }
 }
@@ -839,6 +1048,15 @@ onUnmounted(() => {
                 <input v-model="autoSyncEnabled" type="checkbox" @change="persistAutoSync" />
                 新增书签自动同步
               </label>
+              <label class="check-row">
+                <input
+                  v-model="browserFallbackAuto"
+                  type="checkbox"
+                  @change="onAutoFallbackChange"
+                />
+                失败后自动用浏览器兜底
+              </label>
+              <p class="hint">需要保持此设置页打开；会依次在后台打开失败页面。</p>
               <p class="hint">{{ previewHint }}</p>
               <button class="btn primary" :disabled="!canImport" @click="startImport">
                 {{ importing
@@ -912,7 +1130,32 @@ onUnmounted(() => {
                     class="btn ghost small"
                     @click="retryTask(task)"
                   >重试失败项</button>
+                  <button
+                    v-if="canBrowserFallback(task)"
+                    class="btn ghost small"
+                    @click="startBrowserFallback(task)"
+                  >浏览器兜底</button>
                 </div>
+              </div>
+              <div
+                v-if="fallbackTaskId === task.id && (fallbackRunning || fallbackResult)"
+                class="fallback-box"
+              >
+                <div class="task-progress-head">
+                  <b>{{ fallbackRunning ? '浏览器兜底中' : '浏览器兜底结果' }}</b>
+                  <span v-if="fallbackProgress.total">
+                    {{ fallbackProgress.done }} / {{ fallbackProgress.total }} · {{ fallbackPercent }}
+                  </span>
+                </div>
+                <div v-if="fallbackProgress.total" class="progress-bar">
+                  <i :style="{ width: fallbackPercent }" />
+                </div>
+                <p class="hint">{{ fallbackRunning ? fallbackMessage : fallbackResult }}</p>
+                <button
+                  v-if="fallbackRunning"
+                  class="btn ghost small danger"
+                  @click="cancelBrowserFallback"
+                >停止</button>
               </div>
               <div v-if="taskDetail?.id === task.id" class="task-items">
                 <p v-if="taskItemsLoading" class="hint">加载条目…</p>

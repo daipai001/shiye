@@ -7,13 +7,16 @@ import com.shiye.common.api.PageResult;
 import com.shiye.common.exception.BizException;
 import com.shiye.common.security.Hashes;
 import com.shiye.user.common.util.UrlNormalizer;
+import com.shiye.user.module.article.service.ArticleIngestService;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportCreateRequest;
+import com.shiye.user.module.bookmark.domain.dto.BookmarkItemCollectRequest;
 import com.shiye.user.module.bookmark.domain.entity.BookmarkFolderEntity;
 import com.shiye.user.module.bookmark.domain.entity.BookmarkImportEntity;
 import com.shiye.user.module.bookmark.domain.entity.BookmarkItemEntity;
 import com.shiye.user.module.bookmark.domain.entity.IdempotencyKeyEntity;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCreateResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportItemVO;
+import com.shiye.user.module.bookmark.domain.vo.BookmarkItemCollectResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportStatusResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportSummaryVO;
 import com.shiye.user.module.bookmark.mapper.BookmarkImportMapper;
@@ -50,19 +53,22 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
     private final IdempotencyKeyMapper idempotencyKeyMapper;
     private final BookmarkRateLimitService rateLimitService;
     private final ObjectMapper objectMapper;
+    private final ArticleIngestService articleIngestService;
 
     public BookmarkImportServiceImpl(BookmarkImportMapper importMapper,
                                      BookmarkItemMapper itemMapper,
                                      BookmarkFolderService folderService,
                                      IdempotencyKeyMapper idempotencyKeyMapper,
                                      BookmarkRateLimitService rateLimitService,
-                                     ObjectMapper objectMapper) {
+                                     ObjectMapper objectMapper,
+                                     ArticleIngestService articleIngestService) {
         this.importMapper = importMapper;
         this.itemMapper = itemMapper;
         this.folderService = folderService;
         this.idempotencyKeyMapper = idempotencyKeyMapper;
         this.rateLimitService = rateLimitService;
         this.objectMapper = objectMapper;
+        this.articleIngestService = articleIngestService;
     }
 
     @Override
@@ -215,6 +221,40 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
             importMapper.refreshCounts(importId, userId);
         }
         return retried;
+    }
+
+    @Override
+    @Transactional
+    public BookmarkItemCollectResponse collectItem(long userId, long importId, long itemId,
+                                                   BookmarkItemCollectRequest request) {
+        BookmarkImportEntity importEntity = findOwned(userId, importId);
+        BookmarkItemEntity item = itemMapper.findOwned(itemId, importId, userId);
+        if (item == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "导入条目不存在");
+        }
+        if (BookmarkItemStatus.READY.name().equals(item.getStatus()) && item.getArticleId() != null) {
+            return new BookmarkItemCollectResponse(
+                    String.valueOf(item.getArticleId()), true);
+        }
+        if (!BookmarkItemStatus.FAILED.name().equals(item.getStatus())) {
+            throw new BizException(ErrorCode.VALIDATION_ERROR, "仅支持处理失败条目");
+        }
+        String content = request.content().trim();
+        if (content.length() < 50) {
+            throw new BizException(ErrorCode.VALIDATION_ERROR, "正文太短，无法收藏");
+        }
+        String title = request.title() == null || request.title().isBlank()
+                ? item.getTitle() : request.title().trim();
+        String folderPath = item.getFolderPath() == null || item.getFolderPath().isBlank()
+                ? importEntity.getFolderPath() : item.getFolderPath();
+        long folderId = importEntity.getBookmarkFolderId() == null
+                ? 0 : importEntity.getBookmarkFolderId();
+        ArticleIngestService.IngestOutcome outcome = articleIngestService.collectPage(
+                userId, folderId, folderPath, item.getUrl(), title, content);
+        itemMapper.markReady(itemId, userId, outcome.articleId());
+        importMapper.refreshCounts(importId, userId);
+        return new BookmarkItemCollectResponse(
+                String.valueOf(outcome.articleId()), outcome.duplicate());
     }
 
     private BookmarkImportCreateResponse doCreate(long userId, BookmarkImportCreateRequest request) {

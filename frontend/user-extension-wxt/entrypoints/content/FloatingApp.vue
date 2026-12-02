@@ -1078,9 +1078,23 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-function onRuntimeMessage(message: unknown): boolean {
-  if ((message as { type?: string } | null)?.type === 'TOGGLE_PANEL') {
+function onRuntimeMessage(
+  message: unknown,
+  _sender: unknown,
+  sendResponse: (response: unknown) => void,
+): boolean {
+  const type = (message as { type?: string } | null)?.type;
+  if (type === 'TOGGLE_PANEL') {
     void togglePanel();
+    return true;
+  }
+  if (type === 'EXTRACT_PAGE') {
+    sendResponse({
+      ok: true,
+      url: location.href,
+      title: pageTitle(),
+      content: extractPageContent(),
+    });
     return true;
   }
   return false;

@@ -125,6 +125,12 @@ public class ArticleIngestServiceImpl implements ArticleIngestService {
 
     @Override
     public IngestOutcome collectPage(long userId, String url, String title, String content) {
+        return collectPage(userId, 0, null, url, title, content);
+    }
+
+    @Override
+    public IngestOutcome collectPage(long userId, long folderId, String folderPath,
+                                     String url, String title, String content) {
         if (content == null || content.isBlank()) {
             throw new IngestException("EMPTY_CONTENT", "当前页正文为空");
         }
@@ -137,11 +143,15 @@ public class ArticleIngestServiceImpl implements ArticleIngestService {
         ArticleEntity article = articleMapper.findByUserAndUrlHash(userId, normalized.urlHash());
         if (article != null && ArticleStatus.READY.name().equals(article.getStatus())
                 && contentHash.equals(article.getContentHash())) {
+            if (folderId > 0) {
+                linkFolder(userId, article.getId(), folderId, folderPath);
+            }
             return new IngestOutcome(article.getId(), true);
         }
         boolean existed = article != null;
         if (article == null) {
-            article = createArticle(userId, normalized, title, "MANUAL");
+            article = createArticle(userId, normalized, title,
+                    folderId > 0 ? "BOOKMARK" : "MANUAL");
         }
 
         long articleId = article.getId();
@@ -168,6 +178,9 @@ public class ArticleIngestServiceImpl implements ArticleIngestService {
                         TextStats.wordCount(trimmed),
                         taskId
                 );
+                if (folderId > 0) {
+                    linkFolder(userId, articleId, folderId, folderPath);
+                }
                 return new IngestOutcome(articleId, false);
             } catch (IngestException ex) {
                 failTask(taskId, ex);

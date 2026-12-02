@@ -2,7 +2,9 @@ package com.shiye.user.module.bookmark.service;
 
 import com.shiye.common.api.PageResult;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportCreateRequest;
+import com.shiye.user.module.bookmark.domain.dto.BookmarkItemCollectRequest;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCreateResponse;
+import com.shiye.user.module.bookmark.domain.vo.BookmarkItemCollectResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportItemVO;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportStatusResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportSummaryVO;
@@ -26,4 +28,7 @@ public interface BookmarkImportService {
     BookmarkImportStatusResponse cancel(long userId, long importId);
 
     int retry(long userId, long importId, List<Long> itemIds);
+
+    BookmarkItemCollectResponse collectItem(long userId, long importId, long itemId,
+                                            BookmarkItemCollectRequest request);
 }

@@ -55,6 +55,16 @@ public interface BookmarkItemMapper {
                @Param("status") String status);
 
     @Select("""
+            SELECT id, import_id, user_id, title, url, url_hash, browser_folder_id, folder_path,
+                   status, article_id, error_code, error_message, created_at, updated_at
+            FROM bookmark_items
+            WHERE id = #{id} AND import_id = #{importId} AND user_id = #{userId}
+            """)
+    BookmarkItemEntity findOwned(@Param("id") long id,
+                                 @Param("importId") long importId,
+                                 @Param("userId") long userId);
+
+    @Select("""
             SELECT url_hash
             FROM bookmark_items
             WHERE import_id = #{importId} AND user_id = #{userId}
