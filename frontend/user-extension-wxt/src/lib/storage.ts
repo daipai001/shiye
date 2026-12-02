@@ -26,6 +26,7 @@ export interface ExtensionSettings {
   shiyeRefreshToken: string;
   shiyeUser: UserSummary | null;
   ballPosition: BallPosition | null;
+  panelPosition: BallPosition | null;
   panelWidth: number;
   panelHeight: number;
 }
@@ -41,6 +42,7 @@ export const DEFAULTS: ExtensionSettings = {
   shiyeRefreshToken: '',
   shiyeUser: null,
   ballPosition: null,
+  panelPosition: null,
   panelWidth: 480,
   panelHeight: 640,
 };
