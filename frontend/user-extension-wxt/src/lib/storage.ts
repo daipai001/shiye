@@ -22,6 +22,7 @@ export interface ExtensionSettings {
   defaultScope: PluginSettings['defaultScope'];
   autoSyncEnabled: boolean;
   autoSyncFolder: AutoSyncFolder | null;
+  browserFallbackEnabled: boolean;
   shiyeAccessToken: string;
   shiyeRefreshToken: string;
   shiyeUser: UserSummary | null;
@@ -39,6 +40,7 @@ export const DEFAULTS: ExtensionSettings = {
   defaultScope: 'ALL',
   autoSyncEnabled: false,
   autoSyncFolder: null,
+  browserFallbackEnabled: false,
   shiyeAccessToken: '',
   shiyeRefreshToken: '',
   shiyeUser: null,

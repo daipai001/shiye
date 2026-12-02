@@ -5,8 +5,10 @@ import com.shiye.common.api.Result;
 import com.shiye.user.common.security.UserContext;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportCreateRequest;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportRetryRequest;
+import com.shiye.user.module.bookmark.domain.dto.BookmarkItemCollectRequest;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCreateResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportItemVO;
+import com.shiye.user.module.bookmark.domain.vo.BookmarkItemCollectResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportRetryResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportStatusResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportSummaryVO;
@@ -60,6 +62,15 @@ public class BookmarkImportController {
             @RequestParam(required = false) String status) {
         return Result.ok(importService.items(
                 UserContext.requireUserId(), id, page, pageSize, status));
+    }
+
+    @PostMapping("/{id}/items/{itemId}/collect")
+    public Result<BookmarkItemCollectResponse> collectItem(
+            @PathVariable long id,
+            @PathVariable long itemId,
+            @Valid @RequestBody BookmarkItemCollectRequest request) {
+        return Result.ok(importService.collectItem(
+                UserContext.requireUserId(), id, itemId, request));
     }
 
     @PostMapping("/{id}/retry")

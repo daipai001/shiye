@@ -9,6 +9,9 @@ public interface ArticleIngestService {
 
     IngestOutcome collectPage(long userId, String url, String title, String content);
 
+    IngestOutcome collectPage(long userId, long folderId, String folderPath,
+                              String url, String title, String content);
+
     UploadOutcome upload(long userId, String originalName, String mimeType,
                          byte[] bytes, String title);
 

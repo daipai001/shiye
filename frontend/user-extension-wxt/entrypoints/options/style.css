@@ -664,6 +664,20 @@ a:hover {
   flex-wrap: wrap;
 }
 
+.fallback-box {
+  border-top: 1px solid var(--line);
+  background: #fbfaf7;
+  padding: 10px 14px;
+}
+
+.fallback-box .task-progress-head {
+  margin-bottom: 6px;
+}
+
+.fallback-box .btn {
+  margin-top: 8px;
+}
+
 .task-items {
   border-top: 1px solid var(--line);
   background: var(--soft);

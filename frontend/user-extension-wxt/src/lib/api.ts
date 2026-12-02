@@ -307,10 +307,25 @@ export async function getImportTasks(pageSize = 5): Promise<PageResult<ImportTas
 
 export async function getImportItems(
   importId: string,
+  page = 1,
   pageSize = 100,
 ): Promise<PageResult<ImportItem>> {
   return request<PageResult<ImportItem>>(
-    `/bookmark-imports/${importId}/items?page=1&pageSize=${pageSize}`,
+    `/bookmark-imports/${importId}/items?page=${page}&pageSize=${pageSize}`,
+  );
+}
+
+export async function collectImportItem(
+  importId: string,
+  itemId: string,
+  payload: { title: string; content: string },
+): Promise<{ articleId: string; duplicate: boolean }> {
+  return request<{ articleId: string; duplicate: boolean }>(
+    `/bookmark-imports/${importId}/items/${itemId}/collect`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
   );
 }
 
