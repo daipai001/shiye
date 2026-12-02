@@ -6,6 +6,7 @@ import com.shiye.user.common.security.UserContext;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportCreateRequest;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportRetryRequest;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkItemCollectRequest;
+import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCleanupResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCreateResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportItemVO;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkItemCollectResponse;
@@ -14,6 +15,7 @@ import com.shiye.user.module.bookmark.domain.vo.BookmarkImportStatusResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportSummaryVO;
 import com.shiye.user.module.bookmark.service.BookmarkImportService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,6 +64,17 @@ public class BookmarkImportController {
             @RequestParam(required = false) String status) {
         return Result.ok(importService.items(
                 UserContext.requireUserId(), id, page, pageSize, status));
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable long id) {
+        importService.delete(UserContext.requireUserId(), id);
+        return Result.ok(null);
+    }
+
+    @PostMapping("/cleanup")
+    public Result<BookmarkImportCleanupResponse> cleanupHistory() {
+        return Result.ok(importService.cleanupFinished(UserContext.requireUserId()));
     }
 
     @PostMapping("/{id}/items/{itemId}/collect")

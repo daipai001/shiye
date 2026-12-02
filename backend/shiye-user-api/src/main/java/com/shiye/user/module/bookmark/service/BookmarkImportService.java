@@ -4,6 +4,7 @@ import com.shiye.common.api.PageResult;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkImportCreateRequest;
 import com.shiye.user.module.bookmark.domain.dto.BookmarkItemCollectRequest;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCreateResponse;
+import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCleanupResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkItemCollectResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportItemVO;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportStatusResponse;
@@ -31,4 +32,8 @@ public interface BookmarkImportService {
 
     BookmarkItemCollectResponse collectItem(long userId, long importId, long itemId,
                                             BookmarkItemCollectRequest request);
+
+    void delete(long userId, long importId);
+
+    BookmarkImportCleanupResponse cleanupFinished(long userId);
 }

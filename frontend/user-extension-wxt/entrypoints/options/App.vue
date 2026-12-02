@@ -16,6 +16,8 @@ import {
   getTags,
   importBookmarksBatch,
   collectImportItem,
+  cleanupImportHistory,
+  deleteImportTask,
   resumeImport,
   retryImport,
   updatePluginSettings,
@@ -812,6 +814,67 @@ function canRetry(task: ImportTask): boolean {
   return !ACTIVE_STATUSES.has(task.status) && task.failed > 0;
 }
 
+function canDeleteTask(task: ImportTask): boolean {
+  return !ACTIVE_STATUSES.has(task.status);
+}
+
+async function deleteTask(task: ImportTask) {
+  if (fallbackRunning.value) {
+    flash('浏览器兜底进行中，请先停止再删除任务', 'error');
+    return;
+  }
+  const confirmed = await confirmAction(
+    `删除任务 #${task.id} 的导入记录？已经导入的资料不会被删除。`,
+    '删除导入记录',
+  );
+  if (!confirmed) return;
+  try {
+    await deleteImportTask(task.id);
+    if (taskDetail.value?.id === task.id) {
+      taskDetail.value = null;
+      taskItems.value = [];
+    }
+    if (activeTaskId.value === task.id) activeTaskId.value = null;
+    if (fallbackTaskId.value === task.id) {
+      fallbackTaskId.value = null;
+      fallbackResult.value = '';
+    }
+    await loadTasks();
+    flash(`已删除任务 #${task.id} 的导入记录`, 'ok');
+  } catch (ex) {
+    flash(errorText(ex), 'error');
+  }
+}
+
+async function cleanupHistoryTasks() {
+  if (fallbackRunning.value) {
+    flash('浏览器兜底进行中，请先停止再清理历史任务', 'error');
+    return;
+  }
+  const confirmed = await confirmAction(
+    '清理所有已完成、失败和已取消的导入任务记录？已经导入的资料不会被删除，正在运行的任务会保留。',
+    '清理历史任务',
+  );
+  if (!confirmed) return;
+  try {
+    const result = await cleanupImportHistory();
+    taskDetail.value = null;
+    taskItems.value = [];
+    activeTaskId.value = null;
+    fallbackTaskId.value = null;
+    fallbackResult.value = '';
+    await loadTasks();
+    flash(
+      result.deleted > 0
+        ? `已清理 ${result.deleted} 条历史导入任务`
+        : '没有可清理的历史导入任务',
+      'ok',
+    );
+  } catch (ex) {
+    flash(errorText(ex), 'error');
+  }
+}
+
 async function cancelTask(task: ImportTask) {
   if (!(await confirmAction(`取消导入任务 #${task.id}？未处理的条目会标记为跳过。`, '取消导入'))) return;
   try {
@@ -1134,6 +1197,11 @@ onUnmounted(() => {
               <button class="btn ghost small" @click="showAllTasks = !showAllTasks">
                 {{ showAllTasks ? '只看最新' : `全部任务 (${tasks.length})` }}
               </button>
+              <button
+                v-if="tasks.length"
+                class="btn ghost small danger"
+                @click="cleanupHistoryTasks"
+              >清理历史</button>
               <button class="btn ghost small" :disabled="!connected" @click="loadTasks">刷新</button>
             </div>
           </div>
@@ -1177,6 +1245,11 @@ onUnmounted(() => {
                     class="btn ghost small"
                     @click="startBrowserFallback(task)"
                   >浏览器兜底</button>
+                  <button
+                    v-if="canDeleteTask(task)"
+                    class="btn ghost small danger"
+                    @click="deleteTask(task)"
+                  >删除记录</button>
                 </div>
               </div>
               <div

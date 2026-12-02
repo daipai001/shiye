@@ -1,6 +1,7 @@
 package com.shiye.user.module.bookmark.mapper;
 
 import com.shiye.user.module.bookmark.domain.entity.BookmarkItemEntity;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -157,6 +158,13 @@ public interface BookmarkItemMapper {
                     @Param("articleId") Long articleId,
                     @Param("errorCode") String errorCode,
                     @Param("errorMessage") String errorMessage);
+
+    @Delete("""
+            DELETE FROM bookmark_items
+            WHERE import_id = #{importId} AND user_id = #{userId}
+            """)
+    int deleteByImport(@Param("importId") long importId,
+                       @Param("userId") long userId);
 
     @Update("""
             UPDATE bookmark_items

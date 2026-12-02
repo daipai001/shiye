@@ -16,6 +16,7 @@ import com.shiye.user.module.bookmark.domain.entity.BookmarkImportEntity;
 import com.shiye.user.module.bookmark.domain.entity.BookmarkItemEntity;
 import com.shiye.user.module.bookmark.domain.entity.IdempotencyKeyEntity;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCreateResponse;
+import com.shiye.user.module.bookmark.domain.vo.BookmarkImportCleanupResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportItemVO;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkItemCollectResponse;
 import com.shiye.user.module.bookmark.domain.vo.BookmarkImportStatusResponse;
@@ -259,6 +260,29 @@ public class BookmarkImportServiceImpl implements BookmarkImportService {
         importMapper.refreshCounts(importId, userId);
         return new BookmarkItemCollectResponse(
                 String.valueOf(outcome.articleId()), outcome.duplicate());
+    }
+
+    @Override
+    @Transactional
+    public void delete(long userId, long importId) {
+        BookmarkImportEntity entity = findOwned(userId, importId);
+        if (BookmarkImportStatus.parse(entity.getStatus()).isActive()) {
+            throw new BizException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "任务运行中，请先取消后再删除");
+        }
+        itemMapper.deleteByImport(importId, userId);
+        importMapper.delete(importId, userId);
+    }
+
+    @Override
+    @Transactional
+    public BookmarkImportCleanupResponse cleanupFinished(long userId) {
+        int deleted = 0;
+        for (Long importId : importMapper.findFinishedIds(userId)) {
+            itemMapper.deleteByImport(importId, userId);
+            deleted += importMapper.delete(importId, userId);
+        }
+        return new BookmarkImportCleanupResponse(deleted);
     }
 
     private BookmarkImportCreateResponse doCreate(long userId, BookmarkImportCreateRequest request) {
