@@ -102,7 +102,7 @@ const panelLeft = ref(0);
 const panelTop = ref(0);
 const panelWidth = ref(DEFAULT_PANEL_WIDTH);
 const panelHeight = ref(DEFAULT_PANEL_HEIGHT);
-const panelOffset = ref<{ x: number; y: number } | null>(null);
+const resizing = ref(false);
 const ballPositionReady = ref(false);
 
 const visible = computed(() => {
@@ -163,7 +163,7 @@ function defaultPanelPosition(): { left: number; top: number } {
   const width = renderPanelWidth.value;
   const height = renderPanelHeight.value;
   const margin = VIEWPORT_MARGIN;
-  const gap = 12;
+  const gap = 20;
   const spaceAbove = ballY.value - margin;
   const spaceBelow = viewportHeight.value - (ballY.value + BALL_SIZE) - margin;
   const spaceLeft = ballX.value - margin;
@@ -207,39 +207,9 @@ function positionPanel() {
   const margin = VIEWPORT_MARGIN;
   const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
   const maxTop = Math.max(margin, viewportHeight.value - height - margin);
-  const base = panelOffset.value
-    ? {
-        left: ballX.value + panelOffset.value.x,
-        top: ballY.value + panelOffset.value.y,
-      }
-    : defaultPanelPosition();
+  const base = defaultPanelPosition();
   panelLeft.value = clamp(base.left, margin, maxLeft);
   panelTop.value = clamp(base.top, margin, maxTop);
-  panelOffset.value = {
-    x: panelLeft.value - ballX.value,
-    y: panelTop.value - ballY.value,
-  };
-}
-
-function syncPanelToBall() {
-  if (!panelOpen.value || !panelOffset.value) return;
-  const width = renderPanelWidth.value;
-  const height = renderPanelHeight.value;
-  const margin = VIEWPORT_MARGIN;
-  panelLeft.value = clamp(
-    ballX.value + panelOffset.value.x,
-    margin,
-    Math.max(margin, viewportWidth.value - width - margin),
-  );
-  panelTop.value = clamp(
-    ballY.value + panelOffset.value.y,
-    margin,
-    Math.max(margin, viewportHeight.value - height - margin),
-  );
-  panelOffset.value = {
-    x: panelLeft.value - ballX.value,
-    y: panelTop.value - ballY.value,
-  };
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -280,9 +250,6 @@ function applyUiPrefs(next: ExtensionSettings) {
   if (Number.isFinite(next.panelHeight)) {
     panelHeight.value = clamp(next.panelHeight, MIN_PANEL_HEIGHT, viewportHeight.value - VIEWPORT_MARGIN * 2);
   }
-  panelOffset.value = next.panelOffset
-    ? { x: next.panelOffset.x, y: next.panelOffset.y }
-    : null;
   if (panelOpen.value) positionPanel();
 }
 
@@ -292,12 +259,6 @@ async function persistUiPrefs() {
       x: Math.round(ballX.value),
       y: Math.round(ballY.value),
     },
-    panelOffset: panelOffset.value
-      ? {
-          x: Math.round(panelOffset.value.x),
-          y: Math.round(panelOffset.value.y),
-        }
-      : null,
     panelWidth: Math.round(panelWidth.value),
     panelHeight: Math.round(panelHeight.value),
   });
@@ -357,7 +318,7 @@ function onBallPointerMove(event: PointerEvent) {
     VIEWPORT_MARGIN,
     Math.max(VIEWPORT_MARGIN, viewportHeight.value - BALL_SIZE - VIEWPORT_MARGIN),
   );
-  syncPanelToBall();
+  if (panelOpen.value) positionPanel();
 }
 
 function onBallPointerUp(event: PointerEvent) {
@@ -396,6 +357,7 @@ function startResize(event: PointerEvent, corner: ResizeCorner) {
   if (event.button !== 0) return;
   event.preventDefault();
   event.stopPropagation();
+  resizing.value = true;
   resizeDrag = {
     startX: event.clientX,
     startY: event.clientY,
@@ -419,7 +381,7 @@ function onResizeMove(event: PointerEvent) {
   const ballBottom = ballY.value + BALL_SIZE;
   const startRight = resizeDrag.left + resizeDrag.width;
   const startBottom = resizeDrag.top + resizeDrag.height;
-  const gap = 8;
+  const gap = 12;
   let width = resizeDrag.width;
   let height = resizeDrag.height;
   let left = resizeDrag.left;
@@ -461,15 +423,12 @@ function onResizeMove(event: PointerEvent) {
   panelTop.value = top;
   panelWidth.value = width;
   panelHeight.value = height;
-  panelOffset.value = {
-    x: left - ballX.value,
-    y: top - ballY.value,
-  };
 }
 
 function endResize(event: PointerEvent) {
   if (!resizeDrag) return;
   resizeDrag = null;
+  resizing.value = false;
   try {
     (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
   } catch {
@@ -1102,7 +1061,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="visible" class="shiye-root">
-    <div v-if="panelOpen" class="panel" :style="panelStyle">
+    <div v-if="panelOpen" class="panel" :class="{ resizing }" :style="panelStyle">
       <div class="panel-head">
         <span class="brand">
           <span class="brand-mark">拾</span>
