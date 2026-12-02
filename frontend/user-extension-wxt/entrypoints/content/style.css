@@ -665,6 +665,35 @@
   line-height: 1.55;
 }
 
+.composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.composer-foot .hint {
+  margin: 0;
+}
+
+.collapse-link {
+  border: 0;
+  background: transparent;
+  color: #8f8f89;
+  border-radius: 6px;
+  padding: 2px 5px;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  flex: none;
+}
+
+.collapse-link:hover {
+  background: #f1efe9;
+  color: #1c1c1a;
+}
+
 .error-banner {
   margin: 6px 2px 0;
   padding: 7px 9px;

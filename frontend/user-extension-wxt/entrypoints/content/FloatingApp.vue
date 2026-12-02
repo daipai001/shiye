@@ -93,6 +93,7 @@ const saveMeta = ref('');
 const saveResult = ref('');
 const saveState = ref<'idle' | 'saving' | 'ok' | 'error'>('idle');
 const messagesEl = ref<HTMLElement | null>(null);
+const panelEl = ref<HTMLElement | null>(null);
 const initialized = ref(false);
 const viewportWidth = ref(window.innerWidth);
 const viewportHeight = ref(window.innerHeight);
@@ -102,7 +103,6 @@ const panelLeft = ref(0);
 const panelTop = ref(0);
 const panelWidth = ref(DEFAULT_PANEL_WIDTH);
 const panelHeight = ref(DEFAULT_PANEL_HEIGHT);
-const panelManualPosition = ref<{ x: number; y: number } | null>(null);
 const resizing = ref(false);
 const panelDragging = ref(false);
 const ballPositionReady = ref(false);
@@ -161,66 +161,45 @@ const panelStyle = computed(() => ({
   top: `${panelTop.value}px`,
 }));
 
-function defaultPanelPosition(): { left: number; top: number } {
+function anchoredPanelPosition(): { left: number; top: number } {
   const width = renderPanelWidth.value;
   const height = renderPanelHeight.value;
   const margin = VIEWPORT_MARGIN;
-  const gap = 20;
-  const spaceAbove = ballY.value - margin;
-  const spaceBelow = viewportHeight.value - (ballY.value + BALL_SIZE) - margin;
-  const spaceLeft = ballX.value - margin;
-  const spaceRight = viewportWidth.value - (ballX.value + BALL_SIZE) - margin;
   const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
   const maxTop = Math.max(margin, viewportHeight.value - height - margin);
-
-  if (spaceAbove >= height + gap) {
-    return {
-      left: clamp(ballX.value + BALL_SIZE - width, margin, maxLeft),
-      top: ballY.value - height - gap,
-    };
-  }
-  if (spaceBelow >= height + gap) {
-    return {
-      left: clamp(ballX.value + BALL_SIZE - width, margin, maxLeft),
-      top: ballY.value + BALL_SIZE + gap,
-    };
-  }
-  if (spaceLeft >= width + gap) {
-    return {
-      left: ballX.value - width - gap,
-      top: clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop),
-    };
-  }
-  if (spaceRight >= width + gap) {
-    return {
-      left: ballX.value + BALL_SIZE + gap,
-      top: clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop),
-    };
-  }
+  const anchorRight = ballX.value + BALL_SIZE / 2 > viewportWidth.value / 2;
+  const anchorBottom = ballY.value + BALL_SIZE / 2 > viewportHeight.value / 2;
+  const left = anchorRight ? ballX.value + BALL_SIZE - width : ballX.value;
+  const top = anchorBottom ? ballY.value + BALL_SIZE - height : ballY.value;
   return {
-    left: clamp(ballX.value + BALL_SIZE - width, margin, maxLeft),
-    top: clamp(ballY.value + BALL_SIZE / 2 - height / 2, margin, maxTop),
+    left: clamp(left, margin, maxLeft),
+    top: clamp(top, margin, maxTop),
   };
 }
 
 function positionPanel() {
+  const base = anchoredPanelPosition();
+  panelLeft.value = base.left;
+  panelTop.value = base.top;
+}
+
+function updateAnchorFromPanel() {
   const width = renderPanelWidth.value;
   const height = renderPanelHeight.value;
   const margin = VIEWPORT_MARGIN;
-  const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
-  const maxTop = Math.max(margin, viewportHeight.value - height - margin);
-  const manual = panelManualPosition.value;
-  const base = manual
-    ? { left: manual.x, top: manual.y }
-    : defaultPanelPosition();
-  panelLeft.value = clamp(base.left, margin, maxLeft);
-  panelTop.value = clamp(base.top, margin, maxTop);
-  if (manual) {
-    panelManualPosition.value = {
-      x: panelLeft.value,
-      y: panelTop.value,
-    };
-  }
+  const right = panelLeft.value + width / 2 > viewportWidth.value / 2;
+  const bottom = panelTop.value + height / 2 > viewportHeight.value / 2;
+  ballX.value = clamp(
+    right ? panelLeft.value + width - BALL_SIZE : panelLeft.value,
+    margin,
+    Math.max(margin, viewportWidth.value - BALL_SIZE - margin),
+  );
+  ballY.value = clamp(
+    bottom ? panelTop.value + height - BALL_SIZE : panelTop.value,
+    margin,
+    Math.max(margin, viewportHeight.value - BALL_SIZE - margin),
+  );
+  ballPositionReady.value = true;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -255,9 +234,6 @@ function applyUiPrefs(next: ExtensionSettings) {
     defaultBallPosition();
     ballPositionReady.value = true;
   }
-  panelManualPosition.value = next.panelPosition
-    ? { x: next.panelPosition.x, y: next.panelPosition.y }
-    : null;
   if (Number.isFinite(next.panelWidth)) {
     panelWidth.value = clamp(next.panelWidth, MIN_PANEL_WIDTH, viewportWidth.value - VIEWPORT_MARGIN * 2);
   }
@@ -273,12 +249,6 @@ async function persistUiPrefs() {
       x: Math.round(ballX.value),
       y: Math.round(ballY.value),
     },
-    panelPosition: panelManualPosition.value
-      ? {
-          x: Math.round(panelManualPosition.value.x),
-          y: Math.round(panelManualPosition.value.y),
-        }
-      : null,
     panelWidth: Math.round(panelWidth.value),
     panelHeight: Math.round(panelHeight.value),
   });
@@ -406,7 +376,6 @@ function onPanelDragMove(event: PointerEvent) {
   );
   panelLeft.value = left;
   panelTop.value = top;
-  panelManualPosition.value = { x: left, y: top };
 }
 
 function endPanelDrag(event: PointerEvent) {
@@ -419,13 +388,23 @@ function endPanelDrag(event: PointerEvent) {
   } catch {
     // 指针已释放
   }
-  if (moved) void persistUiPrefs();
+  if (moved) {
+    updateAnchorFromPanel();
+    void persistUiPrefs();
+  }
 }
 
-function resetPanelPosition() {
-  panelManualPosition.value = null;
-  if (panelOpen.value) positionPanel();
+function closePanel() {
+  if (!panelOpen.value) return;
+  updateAnchorFromPanel();
+  panelOpen.value = false;
   void persistUiPrefs();
+}
+
+function onDocumentPointerDown(event: PointerEvent) {
+  if (!panelOpen.value) return;
+  if (panelEl.value && event.composedPath().includes(panelEl.value)) return;
+  closePanel();
 }
 
 type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se';
@@ -464,32 +443,17 @@ function onResizeMove(event: PointerEvent) {
   const dy = event.clientY - resizeDrag.startY;
   const minWidth = Math.min(MIN_PANEL_WIDTH, viewportWidth.value - margin * 2);
   const minHeight = Math.min(MIN_PANEL_HEIGHT, viewportHeight.value - margin * 2);
-  const ballRight = ballX.value + BALL_SIZE;
-  const ballBottom = ballY.value + BALL_SIZE;
   const startRight = resizeDrag.left + resizeDrag.width;
   const startBottom = resizeDrag.top + resizeDrag.height;
-  const gap = 12;
   let width = resizeDrag.width;
   let height = resizeDrag.height;
   let left = resizeDrag.left;
   let top = resizeDrag.top;
 
-  let maxWidthEast = viewportWidth.value - margin - resizeDrag.left;
-  if (startRight <= ballX.value + 2) {
-    maxWidthEast = Math.min(maxWidthEast, ballX.value - gap - resizeDrag.left);
-  }
-  let maxWidthWest = startRight - margin;
-  if (resizeDrag.left >= ballRight - 2) {
-    maxWidthWest = Math.min(maxWidthWest, startRight - ballRight - gap);
-  }
-  let maxHeightSouth = viewportHeight.value - margin - resizeDrag.top;
-  if (startBottom <= ballY.value + 2) {
-    maxHeightSouth = Math.min(maxHeightSouth, ballY.value - gap - resizeDrag.top);
-  }
-  let maxHeightNorth = startBottom - margin;
-  if (resizeDrag.top >= ballBottom - 2) {
-    maxHeightNorth = Math.min(maxHeightNorth, startBottom - ballBottom - gap);
-  }
+  const maxWidthEast = viewportWidth.value - margin - resizeDrag.left;
+  const maxWidthWest = startRight - margin;
+  const maxHeightSouth = viewportHeight.value - margin - resizeDrag.top;
+  const maxHeightNorth = startBottom - margin;
 
   if (resizeDrag.corner.includes('e')) {
     width = clamp(resizeDrag.width + dx, minWidth, Math.max(minWidth, maxWidthEast));
@@ -521,6 +485,7 @@ function endResize(event: PointerEvent) {
   } catch {
     // 指针已释放
   }
+  updateAnchorFromPanel();
   void persistUiPrefs();
 }
 
@@ -776,7 +741,7 @@ function newChat() {
 
 async function togglePanel() {
   if (panelOpen.value) {
-    panelOpen.value = false;
+    closePanel();
     return;
   }
   positionPanel();
@@ -1087,7 +1052,7 @@ function matchesShortcut(event: KeyboardEvent, shortcut?: string | null): boolea
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && panelOpen.value) {
     event.preventDefault();
-    panelOpen.value = false;
+    closePanel();
     return;
   }
   if (isBlacklisted(serverSettings.value)) return;
@@ -1112,6 +1077,7 @@ let storageListener:
 onMounted(() => {
   void initialize();
   document.addEventListener('keydown', onKeydown, true);
+  document.addEventListener('pointerdown', onDocumentPointerDown, true);
   window.addEventListener('resize', onWindowResize);
   browser.runtime.onMessage.addListener(onRuntimeMessage);
   storageListener = (changes, area) => {
@@ -1139,6 +1105,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown, true);
+  document.removeEventListener('pointerdown', onDocumentPointerDown, true);
   window.removeEventListener('resize', onWindowResize);
   browser.runtime.onMessage.removeListener(onRuntimeMessage);
   if (storageListener) browser.storage.onChanged.removeListener(storageListener);
@@ -1150,6 +1117,7 @@ onBeforeUnmount(() => {
   <div v-if="visible" class="shiye-root">
     <div
       v-if="panelOpen"
+      ref="panelEl"
       class="panel"
       :class="{ resizing, dragging: panelDragging }"
       :style="panelStyle"
@@ -1171,13 +1139,7 @@ onBeforeUnmount(() => {
         </span>
         <button v-if="connected" class="icon-btn" title="在网页端打开" @click="openWebChat">↗</button>
         <button class="icon-btn" title="插件设置" @click="openOptions">⚙</button>
-        <button
-          v-if="panelManualPosition"
-          class="icon-btn"
-          title="恢复自动位置"
-          @click="resetPanelPosition"
-        >⟲</button>
-        <button class="icon-btn" title="收起面板" @click="panelOpen = false">—</button>
+        <button class="icon-btn" title="收起面板" @click="closePanel">—</button>
       </div>
 
       <div v-if="!connected" class="auth-view">
@@ -1316,7 +1278,10 @@ onBeforeUnmount(() => {
                 >发送</button>
               </div>
             </div>
-            <p class="hint">{{ modeHint }}</p>
+            <div class="composer-foot">
+              <p class="hint">{{ modeHint }}</p>
+              <button class="collapse-link" type="button" @click="closePanel">收起</button>
+            </div>
           </div>
         </template>
 
@@ -1342,11 +1307,11 @@ onBeforeUnmount(() => {
     </div>
 
     <button
+      v-if="!panelOpen"
       class="ball"
-      :class="{ active: panelOpen, connected }"
+      :class="{ connected }"
       :style="ballStyle"
-      :title="panelOpen ? '收起拾页' : '拖动移动，点击打开'"
-      :aria-expanded="panelOpen"
+      title="拖动移动，点击打开"
       aria-label="拾页"
       @pointerdown="onBallPointerDown"
       @pointermove="onBallPointerMove"
@@ -1354,7 +1319,7 @@ onBeforeUnmount(() => {
       @pointercancel="onBallPointerUp"
       @click="onBallClick"
     >
-      <span class="ball-label">{{ panelOpen ? '收起' : '问一问' }}</span>
+      <span class="ball-label">问一问</span>
       <span class="ball-spark">✦</span>
       <span class="ball-glyph">拾</span>
       <span v-if="connected" class="ball-dot" />
