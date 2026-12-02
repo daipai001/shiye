@@ -102,7 +102,9 @@ const panelLeft = ref(0);
 const panelTop = ref(0);
 const panelWidth = ref(DEFAULT_PANEL_WIDTH);
 const panelHeight = ref(DEFAULT_PANEL_HEIGHT);
+const panelManualPosition = ref<{ x: number; y: number } | null>(null);
 const resizing = ref(false);
+const panelDragging = ref(false);
 const ballPositionReady = ref(false);
 
 const visible = computed(() => {
@@ -207,9 +209,18 @@ function positionPanel() {
   const margin = VIEWPORT_MARGIN;
   const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
   const maxTop = Math.max(margin, viewportHeight.value - height - margin);
-  const base = defaultPanelPosition();
+  const manual = panelManualPosition.value;
+  const base = manual
+    ? { left: manual.x, top: manual.y }
+    : defaultPanelPosition();
   panelLeft.value = clamp(base.left, margin, maxLeft);
   panelTop.value = clamp(base.top, margin, maxTop);
+  if (manual) {
+    panelManualPosition.value = {
+      x: panelLeft.value,
+      y: panelTop.value,
+    };
+  }
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -244,6 +255,9 @@ function applyUiPrefs(next: ExtensionSettings) {
     defaultBallPosition();
     ballPositionReady.value = true;
   }
+  panelManualPosition.value = next.panelPosition
+    ? { x: next.panelPosition.x, y: next.panelPosition.y }
+    : null;
   if (Number.isFinite(next.panelWidth)) {
     panelWidth.value = clamp(next.panelWidth, MIN_PANEL_WIDTH, viewportWidth.value - VIEWPORT_MARGIN * 2);
   }
@@ -259,6 +273,12 @@ async function persistUiPrefs() {
       x: Math.round(ballX.value),
       y: Math.round(ballY.value),
     },
+    panelPosition: panelManualPosition.value
+      ? {
+          x: Math.round(panelManualPosition.value.x),
+          y: Math.round(panelManualPosition.value.y),
+        }
+      : null,
     panelWidth: Math.round(panelWidth.value),
     panelHeight: Math.round(panelHeight.value),
   });
@@ -339,6 +359,73 @@ function onBallPointerUp(event: PointerEvent) {
 function onBallClick() {
   if (Date.now() < suppressBallClickUntil) return;
   void togglePanel();
+}
+
+let panelDrag: {
+  startX: number;
+  startY: number;
+  left: number;
+  top: number;
+  moved: boolean;
+} | null = null;
+
+function startPanelDrag(event: PointerEvent) {
+  if (event.button !== 0 || resizing.value) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest('button, a, input, select, textarea')) return;
+  event.preventDefault();
+  panelDragging.value = true;
+  panelDrag = {
+    startX: event.clientX,
+    startY: event.clientY,
+    left: panelLeft.value,
+    top: panelTop.value,
+    moved: false,
+  };
+  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+}
+
+function onPanelDragMove(event: PointerEvent) {
+  if (!panelDrag) return;
+  const dx = event.clientX - panelDrag.startX;
+  const dy = event.clientY - panelDrag.startY;
+  if (!panelDrag.moved && Math.hypot(dx, dy) < 3) return;
+  panelDrag.moved = true;
+  const margin = VIEWPORT_MARGIN;
+  const width = renderPanelWidth.value;
+  const height = renderPanelHeight.value;
+  const left = clamp(
+    panelDrag.left + dx,
+    margin,
+    Math.max(margin, viewportWidth.value - width - margin),
+  );
+  const top = clamp(
+    panelDrag.top + dy,
+    margin,
+    Math.max(margin, viewportHeight.value - height - margin),
+  );
+  panelLeft.value = left;
+  panelTop.value = top;
+  panelManualPosition.value = { x: left, y: top };
+}
+
+function endPanelDrag(event: PointerEvent) {
+  if (!panelDrag) return;
+  const moved = panelDrag.moved;
+  panelDrag = null;
+  panelDragging.value = false;
+  try {
+    (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
+  } catch {
+    // 指针已释放
+  }
+  if (moved) void persistUiPrefs();
+}
+
+function resetPanelPosition() {
+  panelManualPosition.value = null;
+  if (panelOpen.value) positionPanel();
+  void persistUiPrefs();
 }
 
 type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se';
@@ -1061,8 +1148,20 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="visible" class="shiye-root">
-    <div v-if="panelOpen" class="panel" :class="{ resizing }" :style="panelStyle">
-      <div class="panel-head">
+    <div
+      v-if="panelOpen"
+      class="panel"
+      :class="{ resizing, dragging: panelDragging }"
+      :style="panelStyle"
+    >
+      <div
+        class="panel-head"
+        title="拖动标题栏移动面板"
+        @pointerdown="startPanelDrag"
+        @pointermove="onPanelDragMove"
+        @pointerup="endPanelDrag"
+        @pointercancel="endPanelDrag"
+      >
         <span class="brand">
           <span class="brand-mark">拾</span>
           <span class="brand-name">拾页<span>SHIYE</span></span>
@@ -1072,6 +1171,12 @@ onBeforeUnmount(() => {
         </span>
         <button v-if="connected" class="icon-btn" title="在网页端打开" @click="openWebChat">↗</button>
         <button class="icon-btn" title="插件设置" @click="openOptions">⚙</button>
+        <button
+          v-if="panelManualPosition"
+          class="icon-btn"
+          title="恢复自动位置"
+          @click="resetPanelPosition"
+        >⟲</button>
         <button class="icon-btn" title="收起面板" @click="panelOpen = false">—</button>
       </div>
 
