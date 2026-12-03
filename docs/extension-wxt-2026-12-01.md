@@ -78,12 +78,12 @@
 - 原生弹窗全部移除：设置页确认框改用 Element Plus `ElMessageBox`，内容面板重命名/删除改用 Shadow DOM 内的复用 Vue 对话框。
 - 生产 `v0.48.2` 已部署；Edge 回归：运行中任务按钮禁用、实时进度、浏览器兜底 Element 确认框、任务列表只看最新。
 - `v0.48.3` 新增 `DELETE /bookmark-imports/{id}` 和 `POST /bookmark-imports/cleanup`；本地验证删除单条（11→10）和批量清理（10→0），条目删除、资料保留；生产 cleanup 返回 200、无效任务 DELETE 返回 404。
-- 新增历史任务删除：`DELETE /bookmark-imports/{id}` + `POST /bookmark-imports/cleanup`；本地验证删除单条和批量清理，任务条目删除、已导入资料保留。
+- Firefox 161 真机回归通过：临时安装扩展、授权码连接、读取 6 个书签文件夹、导入 1 条并完成（READY）、悬浮球面板和配额加载正常。
+- 修复 Firefox 下 Vue 响应式对象写入 `storage.local` 触发 `DataCloneError`、连接后邮箱空白的问题（写入前 `toRaw`）。
 - 悬浮球增加渐变、内圈、品牌标记、在线状态点和悬停「问一问」提示。
 - 面板移动、窗口变化时用 180ms 过渡平滑跟随。
 
 ## 尚未验证
 
-- Firefox 真实浏览器临时加载和书签 API（构建、CORS、后端枚举已就绪，需在 Firefox 109+ 手工验证）
 - Chrome Web Store / Edge Add-ons / Firefox AMO 上架和审核
 - 自定义 API 域名授权弹窗（Chrome `permissions.request`）的交互回归

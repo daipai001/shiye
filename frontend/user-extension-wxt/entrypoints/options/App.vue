@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, toRaw } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import { browser } from 'wxt/browser';
 import {
@@ -304,7 +304,8 @@ async function loadAll() {
   }
   try {
     me.value = await getMe();
-    await updateSettings({ shiyeUser: me.value });
+    // Firefox storage.local uses structured clone and rejects Vue reactive proxies.
+    await updateSettings({ shiyeUser: toRaw(me.value) });
   } catch (ex) {
     me.value = null;
     await loadLocal();
