@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { ApiError, authorizedFetch, request, streamChatDirect } from '../src/lib/api';
+import { ApiError } from '../src/lib/api';
+import { authorizedFetch, requestDirect, streamChatDirect } from '../src/lib/background-api';
 import { getSettings, DEFAULTS } from '../src/lib/storage';
 import type { BookmarkNode } from '../src/lib/bookmarks';
 
@@ -8,13 +9,24 @@ const pendingSync = new Set<string>();
 const syncQueue: BookmarkNode[] = [];
 let syncQueueRunning = false;
 
+const API_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+
+function normalizeApiBase(input: string): string {
+  const url = new URL(input);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('API 地址必须是 http/https');
+  }
+  return input.replace(/\/+$/, '');
+}
+
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(async () => {
     const current = await browser.storage.local.get(Object.keys(DEFAULTS));
     await browser.storage.local.set({ ...DEFAULTS, ...current });
   });
 
-  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (sender?.id && sender.id !== browser.runtime.id) return false;
     if (message?.type === 'OPEN_OPTIONS') {
       void browser.runtime.openOptionsPage();
       sendResponse({ ok: true });
@@ -39,12 +51,18 @@ export default defineBackground(() => {
       return true;
     }
     if (message?.type === 'SHIYE_API_REQUEST') {
+      const path = typeof message.path === 'string' ? message.path : '';
+      const method = typeof message.method === 'string' ? message.method.toUpperCase() : 'GET';
+      if (!path.startsWith('/') || !API_METHODS.has(method)) {
+        sendResponse({ ok: false, status: 400, message: '非法 API 请求' });
+        return true;
+      }
       void (async () => {
         try {
-          const response = await authorizedFetch(message.path, {
-            method: message.method,
+          const response = await authorizedFetch(path, {
+            method,
             headers: message.headers,
-            body: message.body ?? undefined,
+            body: typeof message.body === 'string' ? message.body : undefined,
           });
           const text = await response.text();
           sendResponse({ ok: true, status: response.status, text });
@@ -55,6 +73,29 @@ export default defineBackground(() => {
             message: error instanceof Error ? error.message : '请求失败',
             code: error instanceof ApiError ? error.code : undefined,
           });
+        }
+      })();
+      return true;
+    }
+    if (message?.type === 'SHIYE_API_HEALTH') {
+      void (async () => {
+        const timeout = new AbortController();
+        const timer = setTimeout(() => timeout.abort(), 8000);
+        try {
+          const settings = await getSettings();
+          const response = await fetch(`${normalizeApiBase(settings.apiBaseUrl)}/health`, {
+            headers: { 'X-Client': 'extension' },
+            cache: 'no-store',
+            signal: timeout.signal,
+          });
+          const payload = (await response.json().catch(() => null)) as
+            | { code?: number }
+            | null;
+          sendResponse({ ok: response.ok && payload?.code === 0 });
+        } catch {
+          sendResponse({ ok: false });
+        } finally {
+          clearTimeout(timer);
         }
       })();
       return true;
@@ -82,6 +123,9 @@ export default defineBackground(() => {
         }
         controller = new AbortController();
         const active = controller;
+        const finish = () => {
+          if (controller === active) controller = null;
+        };
         void streamChatDirect(message.path, message.payload, {
           onMeta: (data) => safePost({ type: 'meta', data }),
           onDelta: (text) => safePost({ type: 'delta', text }),
@@ -94,8 +138,10 @@ export default defineBackground(() => {
             code,
           }),
         }, active.signal).then(() => {
+          finish();
           safePost({ type: 'end' });
         }).catch((error) => {
+          finish();
           if (active.signal.aborted) {
             safePost({ type: 'end' });
             return;
@@ -138,7 +184,7 @@ export default defineBackground(() => {
   }
 
   async function findActiveImport(folderPath: string): Promise<string | null> {
-    const page = await request<{
+    const page = await requestDirect<{
       items: Array<{ id: string; folderPath: string; status: string }>;
     }>('/bookmark-imports?page=1&pageSize=50');
     const active = page.items.find((item) => (
@@ -167,7 +213,7 @@ export default defineBackground(() => {
         },
       ],
     };
-    const send = (importId?: string) => request('/bookmark-imports', {
+    const send = (importId?: string) => requestDirect('/bookmark-imports', {
       method: 'POST',
       headers: { 'Idempotency-Key': crypto.randomUUID() },
       body: JSON.stringify(importId ? { ...payload, importId } : payload),
@@ -183,7 +229,7 @@ export default defineBackground(() => {
   }
 
   async function deleteArticle(url: string) {
-    await request('/articles/delete-by-url', {
+    await requestDirect('/articles/delete-by-url', {
       method: 'POST',
       body: JSON.stringify({ url }),
     });

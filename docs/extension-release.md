@@ -65,14 +65,20 @@ Firefox：
 后端 `.env`：
 
 ```text
-CORS_ALLOWED_ORIGINS=https://shiye.myhyw.asia,https://admin.myhyw.asia,chrome-extension://*,moz-extension://*
+CORS_ALLOWED_ORIGINS=https://shiye.myhyw.asia,https://admin.myhyw.asia
 ```
 
 本地开发：
 
 ```text
-CORS_ALLOWED_ORIGINS=http://localhost:15173,http://127.0.0.1:15173,chrome-extension://*,moz-extension://*
+CORS_ALLOWED_ORIGINS=http://localhost:15173,http://127.0.0.1:15173
 ```
+
+插件 1.1.0 的所有 API / SSE 请求都从 background 发起，依靠 host permission 访问 API，不需要扩展来源 CORS。`chrome-extension://*` / `moz-extension://*` 不应再出现在生产白名单。
+
+后端 `ExtensionAwareCorsFilter` 会让扩展来源的**非预检**请求通过，但不返回 `Access-Control-Allow-Origin`；扩展来源预检仍返回 403。不要为了兼容旧版重新加回扩展来源白名单。
+
+> **兼容性**：1.0.1 的 options/popup 已实测可在无扩展来源 CORS 的情况下直连（依赖 host permission）；旧版 content script 若直接 fetch 仍受页面 CORS 限制，建议升级到 1.1.0。
 
 插件默认 API：`https://shiye.myhyw.asia/api/v1`。
 设置页「高级：API 地址」可改成本地 `http://localhost:18080/api/v1`。
@@ -121,7 +127,7 @@ Firefox 从 2025-11-03 起要求新扩展在 manifest 中声明数据收集类�
 - [ ] 商店截图：悬浮球问答、会话历史、当前页问答、书签导入、设置页
 - [ ] 权限说明、单一用途说明、测试账号
 - [ ] 隐私政策与服务条款 URL 在商店后台填写
-- [ ] 正式上架前把 CORS 从通配扩展来源收窄到实际扩展 ID
+- [x] 插件 API / SSE 统一走 background，生产 CORS 不再包含扩展来源
 
 ## 7. 权限说明
 

@@ -222,10 +222,13 @@ data: {"text":"你收藏的资料里..."}
 
 ### 1.11 CORS
 
-- 用户 API 允许：`http://localhost:15173`、`http://127.0.0.1:15173`、`chrome-extension://<extension-id>`、`moz-extension://<extension-id>`。
+- 用户 API 允许：`http://localhost:15173`、`http://127.0.0.1:15173`；生产填实际 `user-web` 域名。
+- 浏览器插件的 API / SSE 请求统一由 background 发起，依赖扩展 host permission，不使用扩展来源 CORS，因此不需要也不允许 `chrome-extension://*`、`moz-extension://*`。
+- 扩展来源的非预检请求会放行但不返回 CORS 头；扩展来源预检仍返回 403。扩展 background 依靠 host permission 读取响应。
 - 管理 API 允许：`http://localhost:15174`、`http://127.0.0.1:15174`。
-- 生产只填实际域名/扩展 ID 白名单，不要使用 `*`。
+- 生产只填实际 Web 域名白名单，不要使用 `*`。
 - 预检请求允许 `Authorization`、`Content-Type`、`Idempotency-Key`、`X-Client`、`X-Client-Version`。
+- 兼容性：1.0.1 的 options/popup 已实测可在无扩展来源 CORS 的情况下直连（依赖 host permission）；旧版 content script 若直接 fetch 仍受页面 CORS 限制，应升级到 1.1.0。
 
 ---
 

@@ -391,7 +391,7 @@ async function saveApiBase(notify = true): Promise<boolean> {
   await loadLocal();
   apiBaseInput.value = base;
   if (notify) {
-    const ok = await getHealth(base);
+    const ok = await getHealth();
     flash(
       ok ? 'API 地址已保存，后端连接正常' : 'API 地址已保存，但后端没有响应',
       ok ? 'ok' : 'error',

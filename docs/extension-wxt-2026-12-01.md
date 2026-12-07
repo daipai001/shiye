@@ -41,7 +41,7 @@
 - 非流式响应以 `{status,text}` 返回 content script
 - 流式响应由 background 解析 SSE，再通过 port 转发事件
 
-这样 Chrome/Edge/Firefox 都不依赖网页 Origin 的 CORS，生产 CORS 只需允许扩展来源。
+这样 Chrome/Edge/Firefox 都不依赖网页 Origin 的 CORS；生产 CORS 只保留 Web 域名，扩展 background 依靠 host permission 访问 API。
 
 另外：
 
@@ -82,6 +82,18 @@
 - 修复 Firefox 下 Vue 响应式对象写入 `storage.local` 触发 `DataCloneError`、连接后邮箱空白的问题（写入前 `toRaw`）。
 - 悬浮球增加渐变、内圈、品牌标记、在线状态点和悬停「问一问」提示。
 - 面板移动、窗口变化时用 180ms 过渡平滑跟随。
+
+## CORS 收口（2026-12-07）
+
+- 生产 `shiye-user-api` 已升级到 `v0.48.5`（`ExtensionAwareCorsFilter`），健康检查 `UP`。
+- 生产 CORS 只保留 `https://shiye.myhyw.asia`、`https://admin.myhyw.asia`；不再包含 `chrome-extension://*` / `moz-extension://*`。
+- 验证结果：
+  - `chrome-extension://test` / `moz-extension://test` 预检 → 403
+  - `https://shiye.myhyw.asia` 预检 → 200
+  - 扩展 background 实际请求（带扩展 Origin）→ 正常通过，返回 `Vary: Origin`，不返回 `Access-Control-Allow-Origin`
+- 设置页、弹窗、内容面板的 API / SSE 全部走 background；扩展来源预检即使配置误加通配符也会被硬拒绝。
+- 生产 Edge / Firefox 161 回归通过：设置页授权连接、邮箱与配额、书签读取、导入 1/1、悬浮球面板。
+- 兼容性实测：1.0.1 旧扩展的 options/popup 在 CORS 收窄后仍可连接生产、读取书签；旧 content script 的直连需升级 1.1.0。
 
 ## 尚未验证
 

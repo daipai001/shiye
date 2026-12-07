@@ -155,7 +155,7 @@ npm run build:firefox  # Firefox
 7. 书签导入后可开启「新增/修改/删除时自动同步」；移动进所选文件夹的书签会补导入
 8. Firefox：`about:debugging#/runtime/this-firefox` → 临时载入 `.output/firefox-mv2/manifest.json`
 
-插件 API 请求统一走 background service worker，避免网页 CORS 影响；生产 CORS 需要 `chrome-extension://*,moz-extension://*`。
+插件 API / SSE 请求统一走 background，依靠 host permission 访问 API；生产 CORS 只需 Web 域名，不需要 `chrome-extension://*` 或 `moz-extension://*`。
 
 ### 5. Docker Compose
 
@@ -340,6 +340,6 @@ RAG 问答闭环已打通：
 1. 观察 QQ/其他邮箱的垃圾箱与 `Authentication-Results`，确认 SPF/DKIM/DMARC 长期稳定；详见 `docs/smtp-setup.md`。
 2. 配置 `OPS_ALERT_WEBHOOK_URL`（飞书/企微）和异地备份（OSS/rclone）；详见 `docs/ops-hardening-2026-12-01.md`。
 3. 用真实用户资料重跑 30 条评测，并用真实 DeepSeek/BGE 验证延迟、限流和成本。
-4. 插件 v1.1.0 在 Edge/Firefox 真实回归后替换旧版；商店上架；生产 CORS 增加 `moz-extension://*` 并收窄到实际上架扩展 ID。
+4. 插件 v1.1.0 在 Edge/Firefox 真实回归后替换旧版；商店上架；插件请求已统一走 background，生产 CORS 只保留 Web 域名。
 5. 4GB 内存余量约 900MB，放量前扩容到 8GB；HNSW 等数据量到 3～5 万切片再评估。
 6. 可选：阿里云 ACR 恢复一键发布；当前生产用固定版本 tag + 手工加载镜像。

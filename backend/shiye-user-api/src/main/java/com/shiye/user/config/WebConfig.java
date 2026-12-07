@@ -13,7 +13,11 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 前台 CORS：user-web + 浏览器插件。
+ * 前台 CORS：user-web。
+ *
+ * <p>浏览器插件的所有 API / SSE 请求统一由 background 发起，依赖扩展 host permission，
+ * 不依赖扩展来源 CORS，因此无需配置 chrome-extension:// / moz-extension:// 白名单；
+ * 扩展来源的非预检请求由 {@link ExtensionAwareCorsFilter} 放行但不返回 CORS 头。</p>
  *
  * <p>使用 Filter 而不是 MVC CORS，保证认证过滤器提前返回 401 时也带 CORS 头。</p>
  */
@@ -22,7 +26,7 @@ public class WebConfig {
 
     @Bean
     public FilterRegistrationBean<CorsFilter> corsFilter(
-            @Value("${shiye.cors.allowed-origins:http://localhost:15173,http://127.0.0.1:15173,chrome-extension://*,moz-extension://*}")
+            @Value("${shiye.cors.allowed-origins:http://localhost:15173,http://127.0.0.1:15173}")
             String allowedOrigins) {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(Arrays.stream(allowedOrigins.split(","))
@@ -39,7 +43,8 @@ public class WebConfig {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
-        FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<>(new CorsFilter(source));
+        FilterRegistrationBean<CorsFilter> bean =
+                new FilterRegistrationBean<>(new ExtensionAwareCorsFilter(source));
         bean.setOrder(Ordered.HIGHEST_PRECEDENCE);
         return bean;
     }

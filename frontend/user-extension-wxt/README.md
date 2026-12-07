@@ -96,11 +96,13 @@ Firefox：
 
 默认 API：`https://shiye.myhyw.asia/api/v1`，可在设置页「高级：API 地址」修改。
 
-后端 `CORS_ALLOWED_ORIGINS` 需要包含：
+后端 `CORS_ALLOWED_ORIGINS` 只需包含 Web 来源：
 
 ```text
-https://shiye.myhyw.asia,https://admin.myhyw.asia,chrome-extension://*,moz-extension://*
+https://shiye.myhyw.asia,https://admin.myhyw.asia
 ```
+
+插件 1.1.0 的所有 API / SSE 请求都从 background 发起，依靠 host permission 访问 API，不需要 `chrome-extension://*` 或 `moz-extension://*`。后端会放行扩展来源的非预检请求但不返回 CORS 头，扩展来源预检仍拒绝。
 
 本地开发时把 `https://shiye.myhyw.asia` 换成 `http://localhost:15173`。
 
