@@ -94,6 +94,7 @@
 - 设置页、弹窗、内容面板的 API / SSE 全部走 background；扩展来源预检即使配置误加通配符也会被硬拒绝。
 - 生产 Edge / Firefox 161 回归通过：设置页授权连接、邮箱与配额、书签读取、导入 1/1、悬浮球面板。
 - 兼容性实测：1.0.1 旧扩展的 options/popup 在 CORS 收窄后仍可连接生产、读取书签；旧 content script 的直连需升级 1.1.0。
+- 体积优化：设置页 Element Plus 改为按需引入，options CSS 362.7 KB → 51.6 KB，Chrome 构建总大小约 704.8 KB → 386.3 KB；确认框样式已验证。
 
 ## 尚未验证
 
