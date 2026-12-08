@@ -5,7 +5,6 @@ import com.shiye.user.module.article.domain.entity.ArticleChunkSearchRow;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
@@ -16,15 +15,20 @@ import java.util.List;
 public interface ArticleChunkMapper {
 
     @Insert("""
+            <script>
             INSERT INTO article_chunks (article_id, user_id, chunk_index, content, token_count,
                                         char_start, char_end, embedding_model, embedding_dim,
                                         vector_id, content_hash)
-            VALUES (#{articleId}, #{userId}, #{chunkIndex}, #{content}, #{tokenCount},
-                    #{charStart}, #{charEnd}, #{embeddingModel}, #{embeddingDim},
-                    #{vectorId}, #{contentHash})
+            VALUES
+            <foreach collection="chunks" item="chunk" separator=",">
+                (#{chunk.articleId}, #{chunk.userId}, #{chunk.chunkIndex}, #{chunk.content},
+                 #{chunk.tokenCount}, #{chunk.charStart}, #{chunk.charEnd},
+                 #{chunk.embeddingModel}, #{chunk.embeddingDim}, #{chunk.vectorId},
+                 #{chunk.contentHash})
+            </foreach>
+            </script>
             """)
-    @Options(useGeneratedKeys = true, keyProperty = "id")
-    int insert(ArticleChunkEntity chunk);
+    int insertBatch(@Param("chunks") List<ArticleChunkEntity> chunks);
 
     @Update("""
             UPDATE article_chunks

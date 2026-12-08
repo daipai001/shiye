@@ -291,6 +291,14 @@ jobs:
             sleep 10
           done
           exit 1
+      - name: Chunk mapper integration test
+        working-directory: backend
+        env:
+          SHIYE_DB_IT: "true"
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/shiye?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: root
+        run: mvn -B -pl shiye-user-api -am -Dtest=ArticleChunkMapperIT -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Start mock AI
         run: |
           nohup node scripts/mock-ai.mjs 19091 > /tmp/mock-ai.log 2>&1 &

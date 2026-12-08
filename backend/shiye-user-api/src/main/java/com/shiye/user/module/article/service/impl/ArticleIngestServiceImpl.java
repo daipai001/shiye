@@ -558,7 +558,7 @@ public class ArticleIngestServiceImpl implements ArticleIngestService {
 
     private List<ArticleChunkEntity> insertChunks(long userId, long articleId,
                                                   List<TextChunk> chunks) {
-        List<ArticleChunkEntity> stored = new ArrayList<>(chunks.size());
+        List<ArticleChunkEntity> entities = new ArrayList<>(chunks.size());
         for (TextChunk chunk : chunks) {
             ArticleChunkEntity entity = new ArticleChunkEntity();
             entity.setArticleId(articleId);
@@ -572,10 +572,13 @@ public class ArticleIngestServiceImpl implements ArticleIngestService {
             entity.setEmbeddingDim(embeddingService.dimension());
             entity.setVectorId("pending:" + UUID.randomUUID());
             entity.setContentHash(chunk.contentHash());
-            chunkMapper.insert(entity);
-            stored.add(entity);
+            entities.add(entity);
         }
-        return stored;
+        if (entities.isEmpty()) {
+            return List.of();
+        }
+        chunkMapper.insertBatch(entities);
+        return chunkMapper.findByArticle(articleId, userId);
     }
 
     private void deleteOldChunks(long userId, long articleId) {
