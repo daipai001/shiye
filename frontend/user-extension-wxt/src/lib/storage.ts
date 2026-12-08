@@ -78,11 +78,7 @@ export async function updateTokens(
 }
 
 export async function clearAuth(): Promise<void> {
-  await browser.storage.local.remove([
-    'shiyeAccessToken',
-    'shiyeRefreshToken',
-    'shiyeUser',
-  ]);
+  await browser.storage.local.remove(['shiyeAccessToken', 'shiyeRefreshToken', 'shiyeUser']);
 }
 
 export function isConnected(settings: ExtensionSettings): boolean {

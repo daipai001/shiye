@@ -30,10 +30,10 @@ const router = createRouter({
         { path: 'teams', component: TeamsView },
         { path: 'usage', component: UsageView },
         { path: 'settings', component: SettingsView },
-        { path: 'plugin', component: PluginView },
-      ],
-    },
-  ],
+        { path: 'plugin', component: PluginView }
+      ]
+    }
+  ]
 })
 
 router.beforeEach((to) => {

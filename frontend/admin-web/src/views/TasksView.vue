@@ -21,14 +21,23 @@ const ingestPage = ref(1)
 const ingestStatusFilter = ref('')
 const ingestLoading = ref(false)
 
-const statuses = ['PENDING', 'FETCHING', 'PARSING', 'CHUNKING', 'EMBEDDING', 'READY', 'FAILED', 'SKIPPED']
+const statuses = [
+  'PENDING',
+  'FETCHING',
+  'PARSING',
+  'CHUNKING',
+  'EMBEDDING',
+  'READY',
+  'FAILED',
+  'SKIPPED'
+]
 const ingestStatuses = ['RUNNING', 'SUCCESS', 'FAILED', 'DEAD', 'PENDING']
 
 const sourceLabels: Record<string, string> = {
   BOOKMARK: '书签',
   MANUAL: '手动',
   UPLOAD: '上传',
-  REINDEX: '重建索引',
+  REINDEX: '重建索引'
 }
 
 function badgeClass(status: string) {
@@ -43,8 +52,8 @@ async function load() {
         page: page.value,
         pageSize,
         status: statusFilter.value || undefined,
-        userId: userId.value.trim() || undefined,
-      },
+        userId: userId.value.trim() || undefined
+      }
     })
     tasks.value = data.data.items
     total.value = data.data.total
@@ -63,8 +72,8 @@ async function loadIngest() {
         page: ingestPage.value,
         pageSize,
         status: ingestStatusFilter.value || undefined,
-        userId: userId.value.trim() || undefined,
-      },
+        userId: userId.value.trim() || undefined
+      }
     })
     ingestTasks.value = data.data.items
     ingestTotal.value = data.data.total
@@ -126,8 +135,21 @@ onMounted(() => {
     </div>
 
     <div class="toolbar">
-      <el-input v-model="userId" placeholder="用户 ID" clearable class="short" @keyup.enter="applyFilter" @clear="applyFilter" />
-      <el-select v-model="statusFilter" placeholder="全部状态" clearable class="short" @change="applyFilter">
+      <el-input
+        v-model="userId"
+        placeholder="用户 ID"
+        clearable
+        class="short"
+        @keyup.enter="applyFilter"
+        @clear="applyFilter"
+      />
+      <el-select
+        v-model="statusFilter"
+        placeholder="全部状态"
+        clearable
+        class="short"
+        @change="applyFilter"
+      >
         <el-option v-for="value in statuses" :key="value" :label="value" :value="value" />
       </el-select>
       <el-button type="primary" @click="applyFilter">筛选</el-button>
@@ -152,11 +174,18 @@ onMounted(() => {
           <b>{{ task.title || task.url }}</b>
           <span>{{ task.articleId ? `article #${task.articleId}` : '尚未生成资料' }}</span>
         </div>
-        <span><i :class="badgeClass(task.status)">{{ task.stage }}</i></span>
-        <span class="error">{{ task.errorCode || '-' }}<em v-if="task.errorMessage">{{ task.errorMessage }}</em></span>
+        <span
+          ><i :class="badgeClass(task.status)">{{ task.stage }}</i></span
+        >
+        <span class="error"
+          >{{ task.errorCode || '-'
+          }}<em v-if="task.errorMessage">{{ task.errorMessage }}</em></span
+        >
         <span class="time">{{ formatUtcTime(task.finishedAt || task.createdAt) }}</span>
         <div class="actions">
-          <el-button v-if="auth.canWrite && task.status === 'FAILED'" text @click="retry(task)">重试</el-button>
+          <el-button v-if="auth.canWrite && task.status === 'FAILED'" text @click="retry(task)"
+            >重试</el-button
+          >
           <span v-else class="muted">—</span>
         </div>
       </div>
@@ -217,8 +246,13 @@ onMounted(() => {
           <b>{{ sourceLabels[task.sourceType || ''] || task.sourceType || '-' }}</b>
           <em>{{ task.stage }}</em>
         </span>
-        <span><i :class="badgeClass(task.status)">{{ task.status }}</i></span>
-        <span class="error">{{ task.errorCode || '-' }}<em v-if="task.errorMessage">{{ task.errorMessage }}</em></span>
+        <span
+          ><i :class="badgeClass(task.status)">{{ task.status }}</i></span
+        >
+        <span class="error"
+          >{{ task.errorCode || '-'
+          }}<em v-if="task.errorMessage">{{ task.errorMessage }}</em></span
+        >
         <span class="time">{{ formatUtcTime(task.finishedAt || task.createdAt) }}</span>
       </div>
     </div>

@@ -1,12 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import {
-  clearSession,
-  getAccessToken,
-  loadAdmin,
-  saveAdmin,
-  saveSession,
-} from '../api/authStorage'
+import { clearSession, getAccessToken, loadAdmin, saveAdmin, saveSession } from '../api/authStorage'
 import type { AdminSummary, AdminTokenResponse } from '../api/types'
 
 export const useAdminAuthStore = defineStore('admin-auth', () => {
@@ -41,6 +35,6 @@ export const useAdminAuthStore = defineStore('admin-auth', () => {
     canWrite,
     setSession,
     updateAdmin,
-    clear,
+    clear
   }
 })

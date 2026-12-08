@@ -13,9 +13,7 @@ const loading = ref(false)
 const done = ref(false)
 
 async function submit() {
-  if (password.value.length < 8
-    || !/[A-Za-z]/.test(password.value)
-    || !/\d/.test(password.value)) {
+  if (password.value.length < 8 || !/[A-Za-z]/.test(password.value) || !/\d/.test(password.value)) {
     ElMessage.warning('密码至少 8 位，且需同时包含字母和数字')
     return
   }
@@ -32,7 +30,7 @@ async function submit() {
   try {
     await api.post('/auth/password/reset', {
       token,
-      newPassword: password.value,
+      newPassword: password.value
     })
     done.value = true
     ElMessage.success('密码已重置，请重新登录')

@@ -83,10 +83,7 @@ export function normalizeForDedup(raw: string): string | null {
   }
 }
 
-export function collectLinks(
-  folder: BrowserBookmarkFolder,
-  recursive: boolean,
-): BookmarkLink[] {
+export function collectLinks(folder: BrowserBookmarkFolder, recursive: boolean): BookmarkLink[] {
   const links: BookmarkLink[] = [];
   const seen = new Set<string>();
   const walk = (node: BookmarkNode, basePath: string) => {

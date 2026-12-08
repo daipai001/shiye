@@ -27,8 +27,8 @@ async function load() {
       params: {
         page: page.value,
         pageSize,
-        action: action.value.trim() || undefined,
-      },
+        action: action.value.trim() || undefined
+      }
     })
     items.value = data.data.items
     total.value = data.data.total
@@ -49,7 +49,7 @@ async function exportCsv() {
   try {
     const { data } = await api.get<Blob>('/audit-logs/export', {
       params: { action: action.value.trim() || undefined },
-      responseType: 'blob',
+      responseType: 'blob'
     })
     const url = URL.createObjectURL(data)
     const link = document.createElement('a')
@@ -112,8 +112,12 @@ onMounted(load)
         <div v-for="item in items" :key="item.id" class="log-row">
           <span class="muted">{{ formatUtcTime(item.createdAt) }}</span>
           <span>{{ item.adminEmail || item.adminId }}</span>
-          <span><b>{{ item.action }}</b></span>
-          <span>{{ item.resourceType }}<em v-if="item.resourceId"> #{{ item.resourceId }}</em></span>
+          <span
+            ><b>{{ item.action }}</b></span
+          >
+          <span
+            >{{ item.resourceType }}<em v-if="item.resourceId"> #{{ item.resourceId }}</em></span
+          >
           <span class="muted">{{ item.ip || '-' }}</span>
           <span>
             <el-button text size="small" @click="openDetail(item)">查看</el-button>
@@ -135,11 +139,21 @@ onMounted(load)
 
     <el-dialog v-model="detailVisible" title="审计详情" width="620px">
       <template v-if="selected">
-        <div class="detail-row"><span>动作</span><b>{{ selected.action }}</b></div>
-        <div class="detail-row"><span>管理员</span><b>{{ selected.adminEmail || selected.adminId }}</b></div>
-        <div class="detail-row"><span>资源</span><b>{{ selected.resourceType }} {{ selected.resourceId || '' }}</b></div>
-        <div class="detail-row"><span>IP</span><b>{{ selected.ip || '-' }}</b></div>
-        <div class="detail-row"><span>User-Agent</span><b>{{ selected.userAgent || '-' }}</b></div>
+        <div class="detail-row">
+          <span>动作</span><b>{{ selected.action }}</b>
+        </div>
+        <div class="detail-row">
+          <span>管理员</span><b>{{ selected.adminEmail || selected.adminId }}</b>
+        </div>
+        <div class="detail-row">
+          <span>资源</span><b>{{ selected.resourceType }} {{ selected.resourceId || '' }}</b>
+        </div>
+        <div class="detail-row">
+          <span>IP</span><b>{{ selected.ip || '-' }}</b>
+        </div>
+        <div class="detail-row">
+          <span>User-Agent</span><b>{{ selected.userAgent || '-' }}</b>
+        </div>
         <pre class="detail-json">{{ detailText(selected.detail) }}</pre>
       </template>
     </el-dialog>

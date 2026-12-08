@@ -1,11 +1,5 @@
 import { apiBaseUrl } from './client'
-import {
-  clearSession,
-  getAccessToken,
-  getRefreshToken,
-  saveTokens,
-  saveUser,
-} from './authStorage'
+import { clearSession, getAccessToken, getRefreshToken, saveTokens, saveUser } from './authStorage'
 import type { ApiResult, ChatCitation, TokenResponse } from './types'
 
 export interface ChatStreamPayload {
@@ -38,7 +32,7 @@ async function refreshToken(): Promise<boolean> {
     const response = await fetch(`${apiBaseUrl}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Client': 'web' },
-      body: JSON.stringify({ refreshToken: refresh }),
+      body: JSON.stringify({ refreshToken: refresh })
     })
     if (!response.ok) return false
     const payload = (await response.json()) as ApiResult<TokenResponse>
@@ -59,10 +53,10 @@ async function postStream(payload: ChatStreamPayload, signal?: AbortSignal) {
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
         'X-Client': 'web',
-        Authorization: `Bearer ${getAccessToken()}`,
+        Authorization: `Bearer ${getAccessToken()}`
       },
       body: JSON.stringify(payload),
-      signal,
+      signal
     })
 
   let response = await request()
@@ -80,7 +74,7 @@ async function postStream(payload: ChatStreamPayload, signal?: AbortSignal) {
 export async function streamChat(
   payload: ChatStreamPayload,
   callbacks: ChatStreamCallbacks,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<void> {
   let response: Response
   try {
@@ -142,14 +136,16 @@ export async function streamChat(
       const { index, ...citation } = raw
       callbacks.onCitation?.({ ...citation, rank: index })
     } else if (event === 'usage') {
-      callbacks.onUsage?.(data as {
-        promptTokens: number
-        completionTokens: number
-        totalTokens: number
-        cost: number
-        currency: string
-        estimated: boolean
-      })
+      callbacks.onUsage?.(
+        data as {
+          promptTokens: number
+          completionTokens: number
+          totalTokens: number
+          cost: number
+          currency: string
+          estimated: boolean
+        }
+      )
     } else if (event === 'done') {
       sawDone = true
       callbacks.onDone?.((data as { finishReason: string }).finishReason)

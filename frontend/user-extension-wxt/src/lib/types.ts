@@ -155,14 +155,7 @@ export interface ImportItem {
 }
 
 export type ChatScopeType =
-  | 'ALL'
-  | 'ARTICLE'
-  | 'FOLDER'
-  | 'TAG'
-  | 'GENERAL'
-  | 'TEAM'
-  | 'TEAM_TAG'
-  | 'TEAM_FOLDER';
+  'ALL' | 'ARTICLE' | 'FOLDER' | 'TAG' | 'GENERAL' | 'TEAM' | 'TEAM_TAG' | 'TEAM_FOLDER';
 
 export interface ChatScope {
   type: ChatScopeType;

@@ -2,14 +2,19 @@
 import { computed, onMounted, ref } from 'vue';
 import { browser } from 'wxt/browser';
 import {
-  ApiError,
   getHealth,
   getMe,
   getPluginSettings,
   getQuota,
   updatePluginSettings,
 } from '../../src/lib/api';
-import { getSettings, updateSettings, webBase, type ExtensionSettings } from '../../src/lib/storage';
+import { ApiError } from '../../src/lib/api-error';
+import {
+  getSettings,
+  updateSettings,
+  webBase,
+  type ExtensionSettings,
+} from '../../src/lib/storage';
 import type { PluginSettings, Quota, UserSummary } from '../../src/lib/types';
 
 const version = browser.runtime.getManifest().version;
@@ -45,11 +50,7 @@ onMounted(async () => {
   settings.value = await getSettings();
   ballEnabled.value = settings.value.ballEnabled;
   if (!settings.value.shiyeAccessToken) return;
-  const results = await Promise.allSettled([
-    getMe(),
-    getQuota(),
-    getPluginSettings(),
-  ]);
+  const results = await Promise.allSettled([getMe(), getQuota(), getPluginSettings()]);
   const [meResult, quotaResult, pluginResult] = results;
   if (meResult.status === 'fulfilled') me.value = meResult.value;
   if (quotaResult.status === 'fulfilled') quota.value = quotaResult.value;
@@ -67,7 +68,7 @@ async function onBallChange() {
   if (!connected.value) return;
   busy.value = true;
   try {
-    const base = pluginSettings.value || await getPluginSettings();
+    const base = pluginSettings.value || (await getPluginSettings());
     const updated = await updatePluginSettings({ ...base, ballEnabled: next });
     pluginSettings.value = updated;
     ballEnabled.value = updated.ballEnabled;
@@ -141,8 +142,13 @@ async function checkBackend() {
     </div>
 
     <div v-if="quota" class="quota">
-      <div><span>本月 Tokens</span><b>{{ formatNumber(quota.tokensUsed) }} / {{ formatNumber(quota.tokenQuota) }}</b></div>
-      <div><span>本月成本</span><b>¥{{ Number(quota.costUsed || 0).toFixed(4) }}</b></div>
+      <div>
+        <span>本月 Tokens</span
+        ><b>{{ formatNumber(quota.tokensUsed) }} / {{ formatNumber(quota.tokenQuota) }}</b>
+      </div>
+      <div>
+        <span>本月成本</span><b>¥{{ Number(quota.costUsed || 0).toFixed(4) }}</b>
+      </div>
     </div>
 
     <label class="switch-row">

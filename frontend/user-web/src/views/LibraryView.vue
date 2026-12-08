@@ -16,7 +16,7 @@ import type {
   BookmarkFolder,
   BookmarkImportSummary,
   PageResult,
-  Tag,
+  Tag
 } from '../api/types'
 
 const router = useRouter()
@@ -70,7 +70,7 @@ const statusText: Record<string, string> = {
   RUNNING: '处理中',
   PAUSED: '已暂停',
   DONE: '已完成',
-  CANCELLED: '已取消',
+  CANCELLED: '已取消'
 }
 
 function statusLabel(status: string) {
@@ -92,14 +92,14 @@ function tagStyle(tag: Tag) {
   return {
     color: tag.color,
     borderColor: `${tag.color}55`,
-    background: `${tag.color}14`,
+    background: `${tag.color}14`
   }
 }
 
 async function loadStats() {
   try {
     const { data } = await api.get<ApiResult<ArticleStats>>('/articles/stats', {
-      params: { teamId: teamFilter.value || undefined },
+      params: { teamId: teamFilter.value || undefined }
     })
     stats.value = data.data
   } catch {
@@ -118,8 +118,8 @@ async function loadArticles() {
         status: statusFilter.value || undefined,
         tagId: tagFilter.value || undefined,
         folderId: folderFilter.value || undefined,
-        teamId: teamFilter.value || undefined,
-      },
+        teamId: teamFilter.value || undefined
+      }
     })
     articles.value = data.data.items
     total.value = data.data.total
@@ -133,7 +133,7 @@ async function loadArticles() {
 async function loadImports() {
   try {
     const { data } = await api.get<ApiResult<PageResult<BookmarkImportSummary>>>(
-      '/bookmark-imports?page=1&pageSize=3',
+      '/bookmark-imports?page=1&pageSize=3'
     )
     imports.value = data.data.items
   } catch {
@@ -166,7 +166,7 @@ async function loadAll() {
     loadArticles(),
     loadImports(),
     loadTags(),
-    loadFolders(),
+    loadFolders()
   ])
 }
 
@@ -184,7 +184,7 @@ async function loadTeamTaxonomy(teamId: string | null = teamFilter.value) {
   try {
     const [tagResponse, folderResponse] = await Promise.all([
       api.get<ApiResult<Tag[]>>(`/teams/${teamId}/tags`),
-      api.get<ApiResult<ArticleFolder[]>>(`/teams/${teamId}/folders`),
+      api.get<ApiResult<ArticleFolder[]>>(`/teams/${teamId}/folders`)
     ])
     teamTags.value = tagResponse.data.data
     teamFolders.value = folderResponse.data.data
@@ -230,7 +230,7 @@ async function submitShare() {
   sharing.value = true
   try {
     await api.post(`/articles/${shareArticle.value.id}/share`, {
-      teamId: shareTeamId.value,
+      teamId: shareTeamId.value
     })
     ElMessage.success('已共享到团队')
     shareDialog.value = false
@@ -250,7 +250,7 @@ async function unshareArticle(article: ArticleSummary) {
     await ElMessageBox.confirm(
       `取消《${article.title}》在团队中的共享？团队成员将不能再检索这篇资料。`,
       '取消共享',
-      { confirmButtonText: '取消共享', cancelButtonText: '返回', type: 'warning' },
+      { confirmButtonText: '取消共享', cancelButtonText: '返回', type: 'warning' }
     )
   } catch {
     return
@@ -301,7 +301,7 @@ async function handleFolderUpload(event: Event) {
         const { data } = await api.post<ApiResult<ArticleUploadResponse>>(
           '/articles/upload',
           formData,
-          { timeout: 180000 },
+          { timeout: 180000 }
         )
         if (data.data.duplicate) {
           duplicate += 1
@@ -338,7 +338,7 @@ async function handleUpload(event: Event) {
     const { data } = await api.post<ApiResult<ArticleUploadResponse>>(
       '/articles/upload',
       formData,
-      { timeout: 180000 },
+      { timeout: 180000 }
     )
     ElMessage.success(data.data.duplicate ? '这篇资料已经存在' : '已上传，正在解析、切片和向量化')
     await Promise.all([loadStats(), loadArticles()])
@@ -365,8 +365,8 @@ async function openArticle(article: ArticleSummary) {
     const [detailResponse, chunkResponse] = await Promise.all([
       api.get<ApiResult<ArticleDetail>>(`/articles/${article.id}`),
       api.get<ApiResult<PageResult<ArticleChunk>>>(`/articles/${article.id}/chunks`, {
-        params: { page: 1, pageSize: 100 },
-      }),
+        params: { page: 1, pageSize: 100 }
+      })
     ])
     detail.value = detailResponse.data.data
     chunks.value = chunkResponse.data.data.items
@@ -426,7 +426,7 @@ async function addTeamFolder() {
   }
   try {
     await api.post(`/articles/${detail.value.id}/team-folders`, {
-      folderId: teamFolderToAdd.value,
+      folderId: teamFolderToAdd.value
     })
     teamFolderToAdd.value = ''
     await Promise.all([openArticle(detail.value), loadTeamTaxonomy(), loadArticles()])
@@ -458,7 +458,7 @@ function openTagManager() {
     id: tag.id,
     name: tag.name,
     color: tag.color || '#6b7280',
-    count: tag.articleCount || 0,
+    count: tag.articleCount || 0
   }))
   tagDialog.value = true
 }
@@ -494,7 +494,7 @@ async function deleteTag(tag: { id: string; name: string; count: number }) {
     await ElMessageBox.confirm(
       `删除标签「${tag.name}」？${tag.count > 0 ? `它会从 ${tag.count} 篇资料上移除。` : ''}`,
       '删除标签',
-      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
     )
   } catch {
     return
@@ -520,11 +520,11 @@ async function deleteTag(tag: { id: string; name: string; count: number }) {
 
 async function deleteArticle(article: ArticleSummary) {
   try {
-    await ElMessageBox.confirm(
-      `删除《${article.title}》？正文、切片和向量都会清理。`,
-      '删除资料',
-      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
-    )
+    await ElMessageBox.confirm(`删除《${article.title}》？正文、切片和向量都会清理。`, '删除资料', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
   } catch {
     return
   }
@@ -575,10 +575,18 @@ onMounted(loadAll)
     </div>
 
     <div class="stats-grid">
-      <div class="stat-card"><b>{{ stats.total }}</b><span>资料总数</span></div>
-      <div class="stat-card"><b>{{ stats.ready }}</b><span>已索引</span></div>
-      <div class="stat-card"><b>{{ stats.processing }}</b><span>处理中</span></div>
-      <div class="stat-card"><b>{{ stats.failed }}</b><span>失败</span></div>
+      <div class="stat-card">
+        <b>{{ stats.total }}</b><span>资料总数</span>
+      </div>
+      <div class="stat-card">
+        <b>{{ stats.ready }}</b><span>已索引</span>
+      </div>
+      <div class="stat-card">
+        <b>{{ stats.processing }}</b><span>处理中</span>
+      </div>
+      <div class="stat-card">
+        <b>{{ stats.failed }}</b><span>失败</span>
+      </div>
     </div>
 
     <section class="panel">
@@ -610,7 +618,13 @@ onMounted(loadAll)
             @keyup.enter="applySearch"
             @clear="applySearch"
           />
-          <el-select v-model="statusFilter" class="status-select" placeholder="全部状态" clearable @change="applySearch">
+          <el-select
+            v-model="statusFilter"
+            class="status-select"
+            placeholder="全部状态"
+            clearable
+            @change="applySearch"
+          >
             <el-option label="排队中" value="PENDING" />
             <el-option label="解析中" value="PARSING" />
             <el-option label="切片中" value="CHUNKING" />
@@ -627,7 +641,7 @@ onMounted(loadAll)
             @change="applySearch"
           >
             <el-option
-              v-for="tag in (teamFilter ? teamTags : tags)"
+              v-for="tag in teamFilter ? teamTags : tags"
               :key="tag.id"
               :label="`${tag.name} (${tag.articleCount || 0})`"
               :value="tag.id"
@@ -642,7 +656,7 @@ onMounted(loadAll)
             @change="applySearch"
           >
             <el-option
-              v-for="folder in (teamFilter ? teamFolders : folders)"
+              v-for="folder in teamFilter ? teamFolders : folders"
               :key="folder.id"
               :label="folderOptionLabel(folder)"
               :value="folder.id"
@@ -686,9 +700,15 @@ onMounted(loadAll)
           <div class="article-actions">
             <span v-if="item.teamId && !teamFilter" class="shared-chip">已共享</span>
             <el-button text @click="openArticle(item)">查看</el-button>
-            <el-button v-if="!teamFilter && !item.teamId" text @click="openShare(item)">共享</el-button>
-            <el-button v-if="!teamFilter && item.teamId" text @click="unshareArticle(item)">取消共享</el-button>
-            <el-button v-if="canDeleteArticle()" text type="danger" @click="deleteArticle(item)">删除</el-button>
+            <el-button v-if="!teamFilter && !item.teamId" text @click="openShare(item)"
+              >共享</el-button
+            >
+            <el-button v-if="!teamFilter && item.teamId" text @click="unshareArticle(item)"
+              >取消共享</el-button
+            >
+            <el-button v-if="canDeleteArticle()" text type="danger" @click="deleteArticle(item)"
+              >删除</el-button
+            >
           </div>
         </article>
       </div>
@@ -829,7 +849,9 @@ onMounted(loadAll)
           />
         </el-select>
       </div>
-      <p class="dialog-hint">共享后团队成员可以在团队资料库和团队问答中检索这篇资料；你仍然保留个人副本。</p>
+      <p class="dialog-hint">
+        共享后团队成员可以在团队资料库和团队问答中检索这篇资料；你仍然保留个人副本。
+      </p>
       <template #footer>
         <el-button @click="shareDialog = false">取消</el-button>
         <el-button type="primary" :loading="sharing" @click="submitShare">共享</el-button>
@@ -845,7 +867,9 @@ onMounted(loadAll)
           <el-input v-model="tag.name" size="small" maxlength="64" />
           <span class="tag-count">{{ tag.count }} 篇</span>
           <el-button text :loading="isSavingTag(tag.id)" @click="saveTag(tag)">保存</el-button>
-          <el-button text type="danger" :loading="isSavingTag(tag.id)" @click="deleteTag(tag)">删除</el-button>
+          <el-button text type="danger" :loading="isSavingTag(tag.id)" @click="deleteTag(tag)"
+            >删除</el-button
+          >
         </div>
       </div>
     </el-dialog>

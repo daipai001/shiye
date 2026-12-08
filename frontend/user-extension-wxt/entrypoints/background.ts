@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { ApiError } from '../src/lib/api';
+import { ApiError } from '../src/lib/api-error';
+import { normalizeApiBase } from '../src/lib/api-base';
 import { authorizedFetch, requestDirect, streamChatDirect } from '../src/lib/background-api';
 import { getSettings, DEFAULTS } from '../src/lib/storage';
 import type { BookmarkNode } from '../src/lib/bookmarks';
@@ -10,14 +11,6 @@ const syncQueue: BookmarkNode[] = [];
 let syncQueueRunning = false;
 
 const API_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
-
-function normalizeApiBase(input: string): string {
-  const url = new URL(input);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('API 地址必须是 http/https');
-  }
-  return input.replace(/\/+$/, '');
-}
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(async () => {
@@ -88,9 +81,7 @@ export default defineBackground(() => {
             cache: 'no-store',
             signal: timeout.signal,
           });
-          const payload = (await response.json().catch(() => null)) as
-            | { code?: number }
-            | null;
+          const payload = (await response.json().catch(() => null)) as { code?: number } | null;
           sendResponse({ ok: response.ok && payload?.code === 0 });
         } catch {
           sendResponse({ ok: false });
@@ -126,33 +117,41 @@ export default defineBackground(() => {
         const finish = () => {
           if (controller === active) controller = null;
         };
-        void streamChatDirect(message.path, message.payload, {
-          onMeta: (data) => safePost({ type: 'meta', data }),
-          onDelta: (text) => safePost({ type: 'delta', text }),
-          onCitations: (data) => safePost({ type: 'citations', data }),
-          onUsage: (data) => safePost({ type: 'usage', data }),
-          onDone: (data) => safePost({ type: 'done', data }),
-          onError: (errorMessage, code) => safePost({
-            type: 'stream-error',
-            message: errorMessage,
-            code,
-          }),
-        }, active.signal).then(() => {
-          finish();
-          safePost({ type: 'end' });
-        }).catch((error) => {
-          finish();
-          if (active.signal.aborted) {
+        void streamChatDirect(
+          message.path,
+          message.payload,
+          {
+            onMeta: (data) => safePost({ type: 'meta', data }),
+            onDelta: (text) => safePost({ type: 'delta', text }),
+            onCitations: (data) => safePost({ type: 'citations', data }),
+            onUsage: (data) => safePost({ type: 'usage', data }),
+            onDone: (data) => safePost({ type: 'done', data }),
+            onError: (errorMessage, code) =>
+              safePost({
+                type: 'stream-error',
+                message: errorMessage,
+                code,
+              }),
+          },
+          active.signal,
+        )
+          .then(() => {
+            finish();
             safePost({ type: 'end' });
-            return;
-          }
-          safePost({
-            type: 'error',
-            message: error instanceof Error ? error.message : '请求失败',
-            status: error instanceof ApiError ? error.status : 0,
-            code: error instanceof ApiError ? error.code : undefined,
+          })
+          .catch((error) => {
+            finish();
+            if (active.signal.aborted) {
+              safePost({ type: 'end' });
+              return;
+            }
+            safePost({
+              type: 'error',
+              message: error instanceof Error ? error.message : '请求失败',
+              status: error instanceof ApiError ? error.status : 0,
+              code: error instanceof ApiError ? error.code : undefined,
+            });
           });
-        });
       } else if (message?.type === 'ABORT') {
         controller?.abort();
       }
@@ -187,10 +186,10 @@ export default defineBackground(() => {
     const page = await requestDirect<{
       items: Array<{ id: string; folderPath: string; status: string }>;
     }>('/bookmark-imports?page=1&pageSize=50');
-    const active = page.items.find((item) => (
-      item.folderPath === folderPath
-      && (item.status === 'PENDING' || item.status === 'RUNNING')
-    ));
+    const active = page.items.find(
+      (item) =>
+        item.folderPath === folderPath && (item.status === 'PENDING' || item.status === 'RUNNING'),
+    );
     return active?.id || null;
   }
 
@@ -213,11 +212,12 @@ export default defineBackground(() => {
         },
       ],
     };
-    const send = (importId?: string) => requestDirect('/bookmark-imports', {
-      method: 'POST',
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
-      body: JSON.stringify(importId ? { ...payload, importId } : payload),
-    });
+    const send = (importId?: string) =>
+      requestDirect('/bookmark-imports', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify(importId ? { ...payload, importId } : payload),
+      });
     try {
       await send();
     } catch (error) {
@@ -296,9 +296,6 @@ export default defineBackground(() => {
     void getBookmark(id).then(enqueueSync);
   });
   browser.bookmarks.onRemoved.addListener((_id, removeInfo) => {
-    void syncRemovedBookmark(
-      removeInfo?.node as unknown as BookmarkNode,
-      removeInfo?.parentId,
-    );
+    void syncRemovedBookmark(removeInfo?.node as unknown as BookmarkNode, removeInfo?.parentId);
   });
 });

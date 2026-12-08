@@ -27,7 +27,7 @@ const statusText: Record<string, string> = {
   PAUSED: '已暂停',
   DONE: '已完成',
   FAILED: '失败',
-  CANCELLED: '已取消',
+  CANCELLED: '已取消'
 }
 
 function statusLabel(status: string) {
@@ -46,8 +46,8 @@ async function load() {
         page: page.value,
         pageSize,
         status: statusFilter.value || undefined,
-        userId: userId.value.trim() || undefined,
-      },
+        userId: userId.value.trim() || undefined
+      }
     })
     imports.value = data.data.items
     total.value = data.data.total
@@ -76,7 +76,7 @@ async function loadItems() {
   try {
     const { data } = await api.get<ApiResult<PageResult<AdminImportItem>>>(
       `/imports/${current.value.id}/items`,
-      { params: { page: 1, pageSize: 100, status: itemStatus.value || undefined } },
+      { params: { page: 1, pageSize: 100, status: itemStatus.value || undefined } }
     )
     items.value = data.data.items
   } catch {
@@ -92,7 +92,7 @@ async function action(item: AdminImport, actionName: 'retry' | 'pause' | 'resume
       await ElMessageBox.confirm(`取消导入任务 #${item.id}？`, '取消任务', {
         confirmButtonText: '取消任务',
         cancelButtonText: '返回',
-        type: 'warning',
+        type: 'warning'
       })
     } catch {
       return
@@ -126,8 +126,21 @@ onMounted(load)
     </div>
 
     <div class="toolbar">
-      <el-input v-model="userId" placeholder="用户 ID" clearable class="short" @keyup.enter="applyFilter" @clear="applyFilter" />
-      <el-select v-model="statusFilter" placeholder="全部状态" clearable class="short" @change="applyFilter">
+      <el-input
+        v-model="userId"
+        placeholder="用户 ID"
+        clearable
+        class="short"
+        @keyup.enter="applyFilter"
+        @clear="applyFilter"
+      />
+      <el-select
+        v-model="statusFilter"
+        placeholder="全部状态"
+        clearable
+        class="short"
+        @change="applyFilter"
+      >
         <el-option v-for="(label, key) in statusText" :key="key" :label="label" :value="key" />
       </el-select>
       <el-button type="primary" @click="applyFilter">筛选</el-button>
@@ -149,15 +162,41 @@ onMounted(load)
         <b>#{{ item.id }}</b>
         <span class="email">{{ item.userEmail || item.userId }}</span>
         <span class="path">{{ item.folderPath }}</span>
-        <span><i :class="badgeClass(item.status)">{{ statusLabel(item.status) }}</i></span>
-        <span class="counts">{{ item.success }}/{{ item.total }} 成功 · {{ item.failed }} 失败 · {{ item.skipped }} 跳过</span>
+        <span
+          ><i :class="badgeClass(item.status)">{{ statusLabel(item.status) }}</i></span
+        >
+        <span class="counts"
+          >{{ item.success }}/{{ item.total }} 成功 · {{ item.failed }} 失败 ·
+          {{ item.skipped }} 跳过</span
+        >
         <span class="time">{{ formatUtcTime(item.createdAt) }}</span>
         <div class="actions">
           <el-button text @click="openDetail(item)">详情</el-button>
-          <el-button v-if="auth.canWrite && ['PENDING', 'RUNNING'].includes(item.status)" text @click="action(item, 'pause')">暂停</el-button>
-          <el-button v-if="auth.canWrite && item.status === 'PAUSED'" text @click="action(item, 'resume')">继续</el-button>
-          <el-button v-if="auth.canWrite && ['PENDING', 'RUNNING', 'PAUSED'].includes(item.status)" text type="danger" @click="action(item, 'cancel')">取消</el-button>
-          <el-button v-if="auth.canWrite && ['DONE', 'FAILED'].includes(item.status) && item.failed > 0" text @click="action(item, 'retry')">重试</el-button>
+          <el-button
+            v-if="auth.canWrite && ['PENDING', 'RUNNING'].includes(item.status)"
+            text
+            @click="action(item, 'pause')"
+            >暂停</el-button
+          >
+          <el-button
+            v-if="auth.canWrite && item.status === 'PAUSED'"
+            text
+            @click="action(item, 'resume')"
+            >继续</el-button
+          >
+          <el-button
+            v-if="auth.canWrite && ['PENDING', 'RUNNING', 'PAUSED'].includes(item.status)"
+            text
+            type="danger"
+            @click="action(item, 'cancel')"
+            >取消</el-button
+          >
+          <el-button
+            v-if="auth.canWrite && ['DONE', 'FAILED'].includes(item.status) && item.failed > 0"
+            text
+            @click="action(item, 'retry')"
+            >重试</el-button
+          >
         </div>
       </div>
     </div>
@@ -173,7 +212,11 @@ onMounted(load)
       />
     </div>
 
-    <el-drawer v-model="drawer" size="720px" :title="current ? `导入任务 #${current.id}` : '导入任务'">
+    <el-drawer
+      v-model="drawer"
+      size="720px"
+      :title="current ? `导入任务 #${current.id}` : '导入任务'"
+    >
       <div v-if="current" class="detail-head">
         <div>
           <b>{{ current.folderPath }}</b>
@@ -189,8 +232,28 @@ onMounted(load)
       </div>
 
       <div class="toolbar">
-        <el-select v-model="itemStatus" placeholder="全部条目状态" clearable class="short" @change="loadItems">
-          <el-option v-for="value in ['PENDING', 'FETCHING', 'PARSING', 'CHUNKING', 'EMBEDDING', 'READY', 'FAILED', 'SKIPPED']" :key="value" :label="value" :value="value" />
+        <el-select
+          v-model="itemStatus"
+          placeholder="全部条目状态"
+          clearable
+          class="short"
+          @change="loadItems"
+        >
+          <el-option
+            v-for="value in [
+              'PENDING',
+              'FETCHING',
+              'PARSING',
+              'CHUNKING',
+              'EMBEDDING',
+              'READY',
+              'FAILED',
+              'SKIPPED'
+            ]"
+            :key="value"
+            :label="value"
+            :value="value"
+          />
         </el-select>
         <el-button text :loading="itemsLoading" @click="loadItems">刷新条目</el-button>
       </div>

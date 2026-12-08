@@ -1,35 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, toRaw } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import { browser } from 'wxt/browser';
+import { useAccount } from './useAccount';
 import {
-  ApiError,
   cancelImport,
-  connectWithCode,
-  getFolders,
-  getHealth,
   getImportItems,
   getImportTasks,
-  getMe,
-  getPluginSettings,
-  getQuota,
-  getTags,
   importBookmarksBatch,
-  collectImportItem,
   cleanupImportHistory,
   deleteImportTask,
   resumeImport,
   retryImport,
   updatePluginSettings,
 } from '../../src/lib/api';
+import { ApiError } from '../../src/lib/api-error';
 import {
-  clearAuth,
-  DEFAULT_API,
-  getSettings,
-  updateSettings,
-  webBase,
-  type ExtensionSettings,
-} from '../../src/lib/storage';
+  formatCost,
+  formatDate,
+  formatNumber,
+  statusLabel,
+  statusTone,
+} from '../../src/lib/format';
+import { DEFAULT_API, updateSettings } from '../../src/lib/storage';
 import {
   chunkLinks,
   collectLinks,
@@ -39,25 +32,17 @@ import {
   type BookmarkLink,
   type BrowserBookmarkFolder,
 } from '../../src/lib/bookmarks';
+import { useBrowserFallback } from './useBrowserFallback';
 import type {
   BookmarkFolder,
   ImportItem,
   ImportTask,
   PluginSettings,
-  Quota,
   TagOption,
-  UserSummary,
 } from '../../src/lib/types';
 
 const version = browser.runtime.getManifest().version;
-const settings = ref<ExtensionSettings | null>(null);
-const me = ref<UserSummary | null>(null);
-const quota = ref<Quota | null>(null);
-const connected = computed(() => Boolean(settings.value?.shiyeAccessToken));
 
-const authCode = ref('');
-const connecting = ref(false);
-const apiBaseInput = ref(DEFAULT_API);
 const notice = ref('');
 const noticeType = ref<'ok' | 'error'>('ok');
 
@@ -83,19 +68,7 @@ const readingBookmarks = ref(false);
 const autoSyncEnabled = ref(false);
 const importing = ref(false);
 const browserFallbackAuto = ref(false);
-const fallbackRunning = ref(false);
-const fallbackTaskId = ref<string | null>(null);
-const fallbackCancel = ref(false);
-const fallbackProgress = ref({
-  done: 0,
-  total: 0,
-  success: 0,
-  failed: 0,
-  current: '',
-});
-const fallbackMessage = ref('');
-const fallbackResult = ref('');
-const pendingAutoFallbackTaskId = ref<string | null>(null);
+
 const importProgress = ref({ done: 0, total: 0 });
 const importMessage = ref('');
 const importResult = ref('');
@@ -106,6 +79,63 @@ const showAllTasks = ref(false);
 const taskDetail = ref<ImportTask | null>(null);
 const taskItems = ref<ImportItem[]>([]);
 const taskItemsLoading = ref(false);
+
+const {
+  settings,
+  me,
+  quota,
+  connected,
+  authCode,
+  connecting,
+  apiBaseInput,
+  initial,
+  loadLocal,
+  loadAll,
+  refreshServerData,
+  saveApiBase,
+  resetApiBase,
+  connect,
+  disconnect,
+  openPluginPage,
+} = useAccount({
+  serverFolders,
+  tags,
+  applyPluginSettings,
+  onLocalSettings: (next) => {
+    autoSyncEnabled.value = next.autoSyncEnabled;
+    browserFallbackAuto.value = next.browserFallbackEnabled;
+  },
+  onDisconnected: () => {
+    tasks.value = [];
+    taskDetail.value = null;
+  },
+  loadTasks,
+  readBookmarks,
+  confirm: (message, title) => confirmAction(message, title),
+  flash,
+  errorText,
+});
+
+const {
+  fallbackRunning,
+  fallbackTaskId,
+  fallbackProgress,
+  fallbackMessage,
+  fallbackResult,
+  pendingAutoFallbackTaskId,
+  fallbackPercent,
+  startBrowserFallback,
+  cancelBrowserFallback,
+  scheduleAutoFallback,
+  resetFallback,
+} = useBrowserFallback({
+  confirm: (message, title) => confirmAction(message, title),
+  notify: flash,
+  errorText,
+  refreshTasks: loadTasks,
+  refreshTaskItems: loadTaskItems,
+  taskDetail,
+});
 
 let noticeTimer: number | null = null;
 let pollTimer: number | null = null;
@@ -130,17 +160,20 @@ const previewHint = computed(() => {
 const selectedFolderTasks = computed(() => {
   const folder = selectedFolder.value;
   if (!folder) return [];
-  return tasks.value.filter((task) => (
-    task.folderPath === folder.path
-    || task.folderPath.endsWith(folder.path)
-    || folder.path.endsWith(task.folderPath)
-  ));
+  return tasks.value.filter(
+    (task) =>
+      task.folderPath === folder.path ||
+      task.folderPath.endsWith(folder.path) ||
+      folder.path.endsWith(task.folderPath),
+  );
 });
 
 const selectedFolderRunningTask = computed(() => {
-  return selectedFolderTasks.value.find((task) => (
-    task.status === 'PENDING' || task.status === 'RUNNING'
-  )) || null;
+  return (
+    selectedFolderTasks.value.find(
+      (task) => task.status === 'PENDING' || task.status === 'RUNNING',
+    ) || null
+  );
 });
 
 const selectedFolderPausedTask = computed(() => {
@@ -167,11 +200,6 @@ const taskPercent = computed(() => {
   return `${Math.min(100, Math.round((taskDone.value / task.total) * 100))}%`;
 });
 
-const fallbackPercent = computed(() => {
-  if (!fallbackProgress.value.total) return '0%';
-  return `${Math.round((fallbackProgress.value.done / fallbackProgress.value.total) * 100)}%`;
-});
-
 const visibleTasks = computed(() => {
   if (showAllTasks.value) return tasks.value;
   const seen = new Set<string>();
@@ -183,28 +211,23 @@ const visibleTasks = computed(() => {
 });
 
 function canBrowserFallback(task: ImportTask): boolean {
-  return task.failed > 0
-    && !ACTIVE_STATUSES.has(task.status)
-    && !fallbackRunning.value;
+  return task.failed > 0 && !ACTIVE_STATUSES.has(task.status) && !fallbackRunning.value;
 }
 
 const canImport = computed(() => {
-  return connected.value
-    && Boolean(selectedFolder.value)
-    && previewLinks.value.length > 0
-    && !importing.value
-    && !selectedFolderRunningTask.value
-    && !selectedFolderPausedTask.value;
+  return (
+    connected.value &&
+    Boolean(selectedFolder.value) &&
+    previewLinks.value.length > 0 &&
+    !importing.value &&
+    !selectedFolderRunningTask.value &&
+    !selectedFolderPausedTask.value
+  );
 });
 
 const progressPercent = computed(() => {
   if (!importProgress.value.total) return '0%';
   return `${Math.round((importProgress.value.done / importProgress.value.total) * 100)}%`;
-});
-
-const initial = computed(() => {
-  const text = me.value?.displayName || me.value?.email || '拾';
-  return text.slice(0, 1).toUpperCase();
 });
 
 async function confirmAction(
@@ -239,110 +262,11 @@ function errorText(ex: unknown): string {
   return '操作失败，请稍后重试。';
 }
 
-function formatDate(value?: string | null): string {
-  if (!value) return '';
-  const text = String(value);
-  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(text);
-  const date = new Date(hasZone ? text : `${text}Z`);
-  if (Number.isNaN(date.getTime())) return text.replace('T', ' ').slice(0, 16);
-  return date.toLocaleString('zh-CN', { hour12: false });
-}
-
-function formatNumber(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}m`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return String(value);
-}
-
-function formatCost(value?: number): string {
-  return `¥${Number(value || 0).toFixed(4)}`;
-}
-
-function statusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    PENDING: '排队中',
-    RUNNING: '导入中',
-    PAUSED: '已暂停',
-    DONE: '已完成',
-    COMPLETED: '已完成',
-    FAILED: '失败',
-    CANCELLED: '已取消',
-    SUCCESS: '成功',
-    SKIPPED: '跳过',
-    READY: '就绪',
-  };
-  return labels[status] || status;
-}
-
-function statusTone(status: string): string {
-  if (['DONE', 'COMPLETED', 'SUCCESS', 'READY'].includes(status)) return 'ok';
-  if (['FAILED', 'CANCELLED'].includes(status)) return 'bad';
-  if (['PENDING', 'RUNNING', 'PAUSED'].includes(status)) return 'busy';
-  return '';
-}
-
-async function loadLocal() {
-  settings.value = await getSettings();
-  apiBaseInput.value = settings.value.apiBaseUrl;
-  autoSyncEnabled.value = settings.value.autoSyncEnabled;
-  browserFallbackAuto.value = settings.value.browserFallbackEnabled;
-}
-
 async function onAutoFallbackChange() {
   await updateSettings({
     browserFallbackEnabled: browserFallbackAuto.value,
   });
   await loadLocal();
-}
-
-async function loadAll() {
-  await loadLocal();
-  if (!settings.value?.shiyeAccessToken) {
-    me.value = null;
-    quota.value = null;
-    return;
-  }
-  try {
-    me.value = await getMe();
-    // Firefox storage.local uses structured clone and rejects Vue reactive proxies.
-    await updateSettings({ shiyeUser: toRaw(me.value) });
-  } catch (ex) {
-    me.value = null;
-    await loadLocal();
-    if (!settings.value?.shiyeAccessToken) {
-      flash(errorText(ex), 'error');
-      return;
-    }
-  }
-  await refreshServerData();
-  await loadTasks();
-}
-
-async function refreshServerData() {
-  if (!connected.value) return;
-  const results = await Promise.allSettled([
-    getPluginSettings(),
-    getQuota(),
-    getFolders(),
-    getTags(),
-  ]);
-  const [pluginResult, quotaResult, folderResult, tagResult] = results;
-  if (pluginResult.status === 'fulfilled') {
-    applyPluginSettings(pluginResult.value);
-  }
-  if (quotaResult.status === 'fulfilled') {
-    quota.value = quotaResult.value;
-  }
-  if (folderResult.status === 'fulfilled') {
-    serverFolders.value = folderResult.value;
-  }
-  if (tagResult.status === 'fulfilled') {
-    tags.value = tagResult.value;
-  }
-  settings.value = await getSettings();
-  if (!settings.value.shiyeAccessToken) {
-    me.value = null;
-  }
 }
 
 function applyPluginSettings(plugin: PluginSettings) {
@@ -356,90 +280,6 @@ function applyPluginSettings(plugin: PluginSettings) {
   };
   shortcutInput.value = plugin.shortcut || '';
   blacklistText.value = (plugin.siteBlacklist || []).join('\n');
-}
-
-const BUILTIN_ORIGINS = new Set([
-  'https://shiye.myhyw.asia/*',
-  'http://localhost:18080/*',
-  'http://127.0.0.1:18080/*',
-]);
-
-async function saveApiBase(notify = true): Promise<boolean> {
-  const base = apiBaseInput.value.trim().replace(/\/+$/, '');
-  let origin = '';
-  try {
-    const url = new URL(base);
-    if (!/^https?:$/.test(url.protocol)) throw new Error('bad protocol');
-    origin = `${url.protocol}//${url.host}/*`;
-  } catch {
-    flash('API 地址必须是有效的 http/https URL', 'error');
-    return false;
-  }
-  if (!BUILTIN_ORIGINS.has(origin)) {
-    try {
-      const granted = await browser.permissions.request({ origins: [origin] });
-      if (!granted) {
-        flash('需要授权访问该 API 域名才能保存', 'error');
-        return false;
-      }
-    } catch {
-      flash('当前浏览器不支持授权这个 API 域名', 'error');
-      return false;
-    }
-  }
-  await updateSettings({ apiBaseUrl: base });
-  await loadLocal();
-  apiBaseInput.value = base;
-  if (notify) {
-    const ok = await getHealth();
-    flash(
-      ok ? 'API 地址已保存，后端连接正常' : 'API 地址已保存，但后端没有响应',
-      ok ? 'ok' : 'error',
-    );
-  }
-  if (me.value) await loadAll();
-  return true;
-}
-
-async function resetApiBase() {
-  apiBaseInput.value = DEFAULT_API;
-  await saveApiBase(true);
-}
-
-async function connect() {
-  if (!authCode.value.trim() || connecting.value) return;
-  if (apiBaseInput.value.trim() !== settings.value?.apiBaseUrl) {
-    const saved = await saveApiBase(false);
-    if (!saved) return;
-  }
-  connecting.value = true;
-  try {
-    const token = await connectWithCode(authCode.value);
-    authCode.value = '';
-    flash(`连接成功，欢迎回来，${token.user.displayName || token.user.email}`, 'ok');
-    await loadAll();
-    await readBookmarks();
-  } catch (ex) {
-    flash(errorText(ex), 'error');
-  } finally {
-    connecting.value = false;
-  }
-}
-
-async function disconnect() {
-  if (!(await confirmAction('确定断开当前账号？本地令牌会被清除。', '断开账号'))) return;
-  await clearAuth();
-  me.value = null;
-  quota.value = null;
-  tasks.value = [];
-  taskDetail.value = null;
-  await loadLocal();
-  flash('已断开账号', 'ok');
-}
-
-function openPluginPage() {
-  const base = settings.value?.apiBaseUrl || DEFAULT_API;
-  void browser.tabs.create({ url: `${webBase(base)}/plugin` });
 }
 
 function onPrefScopeChange() {
@@ -457,18 +297,19 @@ async function savePreferences() {
   }
   savingPrefs.value = true;
   try {
-    const blacklist = Array.from(new Set(
-      blacklistText.value
-        .split(/\r?\n/)
-        .map((line) => line.trim().toLowerCase().slice(0, 255))
-        .filter(Boolean),
-    ));
+    const blacklist = Array.from(
+      new Set(
+        blacklistText.value
+          .split(/\r?\n/)
+          .map((line) => line.trim().toLowerCase().slice(0, 255))
+          .filter(Boolean),
+      ),
+    );
     const updated = await updatePluginSettings({
       ballEnabled: pref.value.ballEnabled,
       defaultMode: pref.value.defaultMode,
       defaultScope: pref.value.defaultScope,
-      defaultScopeId: pref.value.defaultScope === 'ALL'
-        ? null : pref.value.defaultScopeId,
+      defaultScopeId: pref.value.defaultScope === 'ALL' ? null : pref.value.defaultScopeId,
       shortcut: shortcutInput.value.trim() || null,
       siteBlacklist: blacklist,
     });
@@ -493,9 +334,10 @@ async function readBookmarks() {
     const preferred = stored
       ? browserFolders.value.find((folder) => folder.id === stored.folderId)
       : undefined;
-    const fallback = browserFolders.value.find((folder) => folder.count > 0 && folder.depth <= 1)
-      || browserFolders.value.find((folder) => folder.count > 0)
-      || browserFolders.value[0];
+    const fallback =
+      browserFolders.value.find((folder) => folder.count > 0 && folder.depth <= 1) ||
+      browserFolders.value.find((folder) => folder.count > 0) ||
+      browserFolders.value[0];
     selectedFolderId.value = preferred?.id || fallback?.id || '';
     activeTaskId.value = null;
     if (autoSyncEnabled.value) await persistAutoSync();
@@ -526,14 +368,15 @@ async function persistAutoSync() {
   }
   await updateSettings({
     autoSyncEnabled: autoSyncEnabled.value,
-    autoSyncFolder: autoSyncEnabled.value && folder
-      ? {
-          browser: detectBrowser(),
-          folderId: folder.id.slice(0, 128),
-          folderPath: folder.path.slice(0, 512),
-          recursive: recursive.value,
-        }
-      : null,
+    autoSyncFolder:
+      autoSyncEnabled.value && folder
+        ? {
+            browser: detectBrowser(),
+            folderId: folder.id.slice(0, 128),
+            folderPath: folder.path.slice(0, 512),
+            recursive: recursive.value,
+          }
+        : null,
   });
   await loadLocal();
 }
@@ -592,7 +435,7 @@ async function startImport() {
       await new Promise((resolve) => window.setTimeout(resolve, 50));
     }
     if (browserFallbackAuto.value && importId) {
-      pendingAutoFallbackTaskId.value = importId;
+      scheduleAutoFallback(importId);
     }
     importResult.value = `已提交 ${links.length} 条链接，后台正在抓取和索引。`;
     flash(importResult.value, 'ok');
@@ -636,166 +479,6 @@ async function loadTaskItems(importId: string) {
   }
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
-async function loadFailedItems(importId: string): Promise<ImportItem[]> {
-  const failed: ImportItem[] = [];
-  for (let page = 1; page <= 5; page += 1) {
-    const data = await getImportItems(importId, page, 100);
-    failed.push(...data.items.filter((item) => item.status === 'FAILED'));
-    if (failed.length >= data.total || data.items.length < 100) break;
-  }
-  return failed;
-}
-
-async function waitForTabReady(tabId: number): Promise<void> {
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    try {
-      const tab = await browser.tabs.get(tabId);
-      if (tab.status === 'complete') return;
-    } catch {
-      // 标签页可能已被关闭
-    }
-    await sleep(500);
-  }
-}
-
-async function extractFromTab(tabId: number): Promise<{
-  url: string;
-  title: string;
-  content: string;
-}> {
-  await waitForTabReady(tabId);
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    try {
-      const response = (await browser.tabs.sendMessage(tabId, {
-        type: 'EXTRACT_PAGE',
-      })) as {
-        ok?: boolean;
-        url?: string;
-        title?: string;
-        content?: string;
-      } | undefined;
-      if (response?.ok && (response.content || '').trim().length >= 50) {
-        return {
-          url: response.url || '',
-          title: response.title || '',
-          content: response.content || '',
-        };
-      }
-    } catch {
-      // content script 可能还没注入，稍后重试
-    }
-    await sleep(800);
-  }
-  throw new Error('没有提取到有效正文');
-}
-
-async function collectWithRetry(
-  importId: string,
-  itemId: string,
-  payload: { title: string; content: string },
-): Promise<void> {
-  try {
-    await collectImportItem(importId, itemId, payload);
-  } catch (ex) {
-    if (ex instanceof ApiError && (ex.status === 429 || ex.code === 42901)) {
-      await sleep(2500);
-      await collectImportItem(importId, itemId, payload);
-      return;
-    }
-    throw ex;
-  }
-}
-
-async function startBrowserFallback(task: ImportTask, auto = false) {
-  if (fallbackRunning.value) return;
-  if (!auto) {
-    const confirmed = await confirmAction(
-      `将依次在后台打开 ${task.failed} 个失败页面并抓取正文，可能需要几分钟。请保持此设置页打开，确定继续？`,
-      '浏览器兜底',
-    );
-    if (!confirmed) return;
-  }
-  pendingAutoFallbackTaskId.value = null;
-  fallbackRunning.value = true;
-  fallbackCancel.value = false;
-  fallbackTaskId.value = task.id;
-  fallbackProgress.value = {
-    done: 0,
-    total: 0,
-    success: 0,
-    failed: 0,
-    current: '',
-  };
-  fallbackMessage.value = '正在读取失败条目…';
-  fallbackResult.value = '';
-  try {
-    const failed = await loadFailedItems(task.id);
-    fallbackProgress.value.total = failed.length;
-    if (!failed.length) {
-      fallbackResult.value = '没有可兜底的失败条目。';
-      return;
-    }
-    for (let index = 0; index < failed.length; index += 1) {
-      if (fallbackCancel.value) break;
-      const item = failed[index];
-      if (!item) continue;
-      fallbackProgress.value.current = item.title || item.url;
-      fallbackMessage.value = `正在抓取 ${index + 1} / ${failed.length}：${fallbackProgress.value.current}`;
-      let tabId: number | undefined;
-      try {
-        const tab = await browser.tabs.create({ url: item.url, active: false });
-        tabId = tab.id;
-        if (!tabId) throw new Error('无法打开标签页');
-        const extracted = await extractFromTab(tabId);
-        if (
-          /login|signin|passport/i.test(extracted.url)
-          && !/login|signin|passport/i.test(item.url)
-        ) {
-          throw new Error('页面跳转到登录页');
-        }
-        await collectWithRetry(task.id, item.id, {
-          title: extracted.title || item.title || item.url,
-          content: extracted.content,
-        });
-        fallbackProgress.value.success += 1;
-      } catch (ex) {
-        fallbackProgress.value.failed += 1;
-        fallbackMessage.value = `${index + 1} / ${failed.length} 失败：${errorText(ex)}`;
-      } finally {
-        if (tabId) {
-          try {
-            await browser.tabs.remove(tabId);
-          } catch {
-            // 标签页已关闭
-          }
-        }
-        fallbackProgress.value.done += 1;
-        await sleep(250);
-      }
-    }
-    fallbackResult.value = fallbackCancel.value
-      ? `已停止：成功 ${fallbackProgress.value.success}，失败 ${fallbackProgress.value.failed}。`
-      : `浏览器兜底完成：成功 ${fallbackProgress.value.success}，失败 ${fallbackProgress.value.failed}，共 ${fallbackProgress.value.total} 条。`;
-    flash(fallbackResult.value, fallbackProgress.value.failed ? 'error' : 'ok');
-    await loadTasks();
-    if (taskDetail.value?.id === task.id) await loadTaskItems(task.id);
-  } catch (ex) {
-    fallbackResult.value = `浏览器兜底失败：${errorText(ex)}`;
-    flash(fallbackResult.value, 'error');
-  } finally {
-    fallbackRunning.value = false;
-    fallbackMessage.value = '';
-  }
-}
-
-function cancelBrowserFallback() {
-  fallbackCancel.value = true;
-}
-
 async function toggleTask(task: ImportTask) {
   if (taskDetail.value?.id === task.id) {
     taskDetail.value = null;
@@ -836,10 +519,7 @@ async function deleteTask(task: ImportTask) {
       taskItems.value = [];
     }
     if (activeTaskId.value === task.id) activeTaskId.value = null;
-    if (fallbackTaskId.value === task.id) {
-      fallbackTaskId.value = null;
-      fallbackResult.value = '';
-    }
+    if (fallbackTaskId.value === task.id) resetFallback();
     await loadTasks();
     flash(`已删除任务 #${task.id} 的导入记录`, 'ok');
   } catch (ex) {
@@ -862,13 +542,10 @@ async function cleanupHistoryTasks() {
     taskDetail.value = null;
     taskItems.value = [];
     activeTaskId.value = null;
-    fallbackTaskId.value = null;
-    fallbackResult.value = '';
+    resetFallback();
     await loadTasks();
     flash(
-      result.deleted > 0
-        ? `已清理 ${result.deleted} 条历史导入任务`
-        : '没有可清理的历史导入任务',
+      result.deleted > 0 ? `已清理 ${result.deleted} 条历史导入任务` : '没有可清理的历史导入任务',
       'ok',
     );
   } catch (ex) {
@@ -877,7 +554,8 @@ async function cleanupHistoryTasks() {
 }
 
 async function cancelTask(task: ImportTask) {
-  if (!(await confirmAction(`取消导入任务 #${task.id}？未处理的条目会标记为跳过。`, '取消导入'))) return;
+  if (!(await confirmAction(`取消导入任务 #${task.id}？未处理的条目会标记为跳过。`, '取消导入')))
+    return;
   try {
     await cancelImport(task.id);
     flash(`任务 #${task.id} 已取消`, 'ok');
@@ -911,10 +589,11 @@ async function resumeTask(task: ImportTask) {
 
 async function pollTasks() {
   if (!connected.value) return;
-  const shouldPoll = importing.value
-    || fallbackRunning.value
-    || Boolean(pendingAutoFallbackTaskId.value)
-    || tasks.value.some((task) => ACTIVE_STATUSES.has(task.status));
+  const shouldPoll =
+    importing.value ||
+    fallbackRunning.value ||
+    Boolean(pendingAutoFallbackTaskId.value) ||
+    tasks.value.some((task) => ACTIVE_STATUSES.has(task.status));
   if (!shouldPoll) return;
   await loadTasks();
   if (taskDetail.value) {
@@ -962,7 +641,7 @@ onUnmounted(() => {
       </div>
       <div class="hero-status">
         <span class="status-dot" :class="{ on: connected }" />
-        <span>{{ connected ? (me?.email || '已连接') : '未连接账号' }}</span>
+        <span>{{ connected ? me?.email || '已连接' : '未连接账号' }}</span>
       </div>
     </header>
 
@@ -1001,7 +680,11 @@ onUnmounted(() => {
           <template v-else>
             <p class="card-intro">在网页端生成一次性授权码，然后粘贴到这里完成连接。</p>
             <ol class="steps">
-              <li>打开 <a href="#" @click.prevent="openPluginPage">拾页网页端 · 插件</a>，登录后点击「生成授权码」。</li>
+              <li>
+                打开
+                <a href="#" @click.prevent="openPluginPage">拾页网页端 · 插件</a
+                >，登录后点击「生成授权码」。
+              </li>
               <li>把 5 分钟内有效的授权码粘贴到下方。</li>
             </ol>
             <div class="inline-form">
@@ -1015,7 +698,9 @@ onUnmounted(() => {
                 class="btn primary"
                 :disabled="connecting || !authCode.trim()"
                 @click="connect"
-              >{{ connecting ? '连接中…' : '连接账号' }}</button>
+              >
+                {{ connecting ? '连接中…' : '连接账号' }}
+              </button>
             </div>
           </template>
 
@@ -1037,7 +722,9 @@ onUnmounted(() => {
               class="btn primary small"
               :disabled="savingPrefs || !connected"
               @click="savePreferences"
-            >{{ savingPrefs ? '保存中…' : '保存偏好' }}</button>
+            >
+              {{ savingPrefs ? '保存中…' : '保存偏好' }}
+            </button>
           </div>
           <p v-if="!connected" class="hint">连接账号后可以保存服务端偏好。</p>
 
@@ -1160,17 +847,21 @@ onUnmounted(() => {
               <p class="hint">需要保持此设置页打开；会依次在后台打开失败页面。</p>
               <p class="hint">{{ previewHint }}</p>
               <button class="btn primary" :disabled="!canImport" @click="startImport">
-                {{ importing
-                  ? '提交中…'
-                  : selectedFolderPausedTask
-                    ? '任务已暂停'
-                    : selectedFolderRunningTask
-                      ? '当前任务进行中…'
-                      : '开始导入' }}
+                {{
+                  importing
+                    ? '提交中…'
+                    : selectedFolderPausedTask
+                      ? '任务已暂停'
+                      : selectedFolderRunningTask
+                        ? '当前任务进行中…'
+                        : '开始导入'
+                }}
               </button>
               <div v-if="importing" class="progress">
                 <div class="progress-bar"><i :style="{ width: progressPercent }" /></div>
-                <span>{{ importMessage || `${importProgress.done} / ${importProgress.total}` }}</span>
+                <span>{{
+                  importMessage || `${importProgress.done} / ${importProgress.total}`
+                }}</span>
               </div>
               <div v-if="displayTask" class="task-progress">
                 <div class="task-progress-head">
@@ -1179,7 +870,8 @@ onUnmounted(() => {
                 </div>
                 <div class="progress-bar"><i :style="{ width: taskPercent }" /></div>
                 <p class="hint">
-                  成功 {{ displayTask.success }} · 失败 {{ displayTask.failed }} · 跳过 {{ displayTask.skipped }}
+                  成功 {{ displayTask.success }} · 失败 {{ displayTask.failed }} · 跳过
+                  {{ displayTask.skipped }}
                 </p>
                 <p v-if="displayTask.failed" class="hint task-failure-hint">
                   登录页、控制台、纯前端应用（SPA）和内网地址通常无法抓取正文；点下方「查看条目」可看具体原因。
@@ -1202,8 +894,12 @@ onUnmounted(() => {
                 v-if="tasks.length"
                 class="btn ghost small danger"
                 @click="cleanupHistoryTasks"
-              >清理历史</button>
-              <button class="btn ghost small" :disabled="!connected" @click="loadTasks">刷新</button>
+              >
+                清理历史
+              </button>
+              <button class="btn ghost small" :disabled="!connected" @click="loadTasks">
+                刷新
+              </button>
             </div>
           </div>
           <p v-if="!connected" class="empty">连接账号后显示导入任务。</p>
@@ -1219,8 +915,8 @@ onUnmounted(() => {
                   </span>
                 </div>
                 <div class="task-meta">
-                  总数 {{ task.total }} · 成功 {{ task.success }} · 失败 {{ task.failed }} ·
-                  跳过 {{ task.skipped }} · {{ formatDate(task.createdAt) }}
+                  总数 {{ task.total }} · 成功 {{ task.success }} · 失败 {{ task.failed }} · 跳过
+                  {{ task.skipped }} · {{ formatDate(task.createdAt) }}
                 </div>
                 <div class="task-actions">
                   <button class="btn ghost small" @click="toggleTask(task)">
@@ -1230,27 +926,33 @@ onUnmounted(() => {
                     v-if="task.status === 'PAUSED'"
                     class="btn ghost small"
                     @click="resumeTask(task)"
-                  >恢复</button>
+                  >
+                    恢复
+                  </button>
                   <button
                     v-if="canCancel(task)"
                     class="btn ghost small danger"
                     @click="cancelTask(task)"
-                  >取消</button>
-                  <button
-                    v-if="canRetry(task)"
-                    class="btn ghost small"
-                    @click="retryTask(task)"
-                  >重试失败项</button>
+                  >
+                    取消
+                  </button>
+                  <button v-if="canRetry(task)" class="btn ghost small" @click="retryTask(task)">
+                    重试失败项
+                  </button>
                   <button
                     v-if="canBrowserFallback(task)"
                     class="btn ghost small"
                     @click="startBrowserFallback(task)"
-                  >浏览器兜底</button>
+                  >
+                    浏览器兜底
+                  </button>
                   <button
                     v-if="canDeleteTask(task)"
                     class="btn ghost small danger"
                     @click="deleteTask(task)"
-                  >删除记录</button>
+                  >
+                    删除记录
+                  </button>
                 </div>
               </div>
               <div
@@ -1260,7 +962,8 @@ onUnmounted(() => {
                 <div class="task-progress-head">
                   <b>{{ fallbackRunning ? '浏览器兜底中' : '浏览器兜底结果' }}</b>
                   <span v-if="fallbackProgress.total">
-                    {{ fallbackProgress.done }} / {{ fallbackProgress.total }} · {{ fallbackPercent }}
+                    {{ fallbackProgress.done }} / {{ fallbackProgress.total }} ·
+                    {{ fallbackPercent }}
                   </span>
                 </div>
                 <div v-if="fallbackProgress.total" class="progress-bar">
@@ -1271,7 +974,9 @@ onUnmounted(() => {
                   v-if="fallbackRunning"
                   class="btn ghost small danger"
                   @click="cancelBrowserFallback"
-                >停止</button>
+                >
+                  停止
+                </button>
               </div>
               <div v-if="taskDetail?.id === task.id" class="task-items">
                 <p v-if="taskItemsLoading" class="hint">加载条目…</p>
@@ -1286,7 +991,8 @@ onUnmounted(() => {
                     target="_blank"
                     rel="noopener noreferrer"
                     :title="item.url"
-                  >{{ item.title || item.url }}</a>
+                    >{{ item.title || item.url }}</a
+                  >
                   <span v-else>{{ item.title || item.url }}</span>
                   <span v-if="item.errorMessage" class="item-error">
                     {{ item.errorCode || 'ERROR' }}：{{ item.errorMessage }}
@@ -1299,8 +1005,6 @@ onUnmounted(() => {
       </div>
     </main>
 
-    <footer class="footer">
-      拾页 ShiYe · 数据保存在你的资料库，插件不收集浏览记录。
-    </footer>
+    <footer class="footer">拾页 ShiYe · 数据保存在你的资料库，插件不收集浏览记录。</footer>
   </div>
 </template>

@@ -16,7 +16,7 @@ const createForm = reactive({
   email: '',
   name: '',
   role: 'OPERATOR' as AdminRole,
-  password: '',
+  password: ''
 })
 const creating = ref(false)
 
@@ -24,7 +24,7 @@ const editDialog = ref(false)
 const editTarget = ref<AdminAccount | null>(null)
 const editForm = reactive({
   name: '',
-  role: 'OPERATOR' as AdminRole,
+  role: 'OPERATOR' as AdminRole
 })
 const savingEdit = ref(false)
 
@@ -37,15 +37,15 @@ const resettingPassword = ref(false)
 const roleOptions: Array<{ value: AdminRole; label: string; hint: string }> = [
   { value: 'SUPER_ADMIN', label: '超级管理员', hint: '全部权限，包括管理员、模型和系统设置' },
   { value: 'OPERATOR', label: '运营', hint: '用户、导入、任务、评测等业务读写' },
-  { value: 'VIEWER', label: '只读', hint: '只能查看，不能执行写操作' },
+  { value: 'VIEWER', label: '只读', hint: '只能查看，不能执行写操作' }
 ]
 
 const filtered = computed(() => {
   const keyword = q.value.trim().toLowerCase()
   if (!keyword) return admins.value
-  return admins.value.filter((admin) =>
-    admin.email.toLowerCase().includes(keyword)
-    || admin.name.toLowerCase().includes(keyword),
+  return admins.value.filter(
+    (admin) =>
+      admin.email.toLowerCase().includes(keyword) || admin.name.toLowerCase().includes(keyword)
   )
 })
 
@@ -86,9 +86,11 @@ async function submitCreate() {
     ElMessage.warning('请填写显示名')
     return
   }
-  if (createForm.password.length < 8
-    || !/[A-Za-z]/.test(createForm.password)
-    || !/\d/.test(createForm.password)) {
+  if (
+    createForm.password.length < 8 ||
+    !/[A-Za-z]/.test(createForm.password) ||
+    !/\d/.test(createForm.password)
+  ) {
     ElMessage.warning('密码至少 8 位，且需同时包含字母和数字')
     return
   }
@@ -98,7 +100,7 @@ async function submitCreate() {
       email: createForm.email.trim(),
       name: createForm.name.trim(),
       role: createForm.role,
-      password: createForm.password,
+      password: createForm.password
     })
     ElMessage.success('管理员已创建')
     createDialog.value = false
@@ -127,7 +129,7 @@ async function submitEdit() {
   try {
     await api.put(`/admins/${editTarget.value.id}`, {
       name: editForm.name.trim(),
-      role: editForm.role,
+      role: editForm.role
     })
     ElMessage.success('管理员信息已更新')
     editDialog.value = false
@@ -148,9 +150,11 @@ function openPassword(admin: AdminAccount) {
 
 async function submitPassword() {
   if (!passwordTarget.value) return
-  if (newPassword.value.length < 8
-    || !/[A-Za-z]/.test(newPassword.value)
-    || !/\d/.test(newPassword.value)) {
+  if (
+    newPassword.value.length < 8 ||
+    !/[A-Za-z]/.test(newPassword.value) ||
+    !/\d/.test(newPassword.value)
+  ) {
     ElMessage.warning('新密码至少 8 位，且需同时包含字母和数字')
     return
   }
@@ -161,7 +165,7 @@ async function submitPassword() {
   resettingPassword.value = true
   try {
     await api.put(`/admins/${passwordTarget.value.id}/password`, {
-      newPassword: newPassword.value,
+      newPassword: newPassword.value
     })
     ElMessage.success('密码已重置，该管理员需要重新登录')
     passwordDialog.value = false
@@ -180,7 +184,7 @@ async function toggleStatus(admin: AdminAccount) {
       await ElMessageBox.confirm(
         `禁用 ${admin.email}？该管理员的 refresh token 会被撤销，当前 access token 也会在下次请求失效。`,
         '禁用管理员',
-        { confirmButtonText: '禁用', cancelButtonText: '取消', type: 'warning' },
+        { confirmButtonText: '禁用', cancelButtonText: '取消', type: 'warning' }
       )
     } catch {
       return
@@ -203,7 +207,9 @@ onMounted(load)
     <div class="page-head">
       <div>
         <h1>管理员</h1>
-        <p>管理后台账号与角色。超级管理员拥有全部权限，运营负责日常业务，只读账号不能执行写操作。</p>
+        <p>
+          管理后台账号与角色。超级管理员拥有全部权限，运营负责日常业务，只读账号不能执行写操作。
+        </p>
       </div>
       <div class="head-actions">
         <el-button :loading="loading" @click="load">刷新</el-button>
@@ -212,12 +218,7 @@ onMounted(load)
     </div>
 
     <div class="toolbar">
-      <el-input
-        v-model="q"
-        placeholder="搜索邮箱 / 显示名"
-        clearable
-        class="search"
-      />
+      <el-input v-model="q" placeholder="搜索邮箱 / 显示名" clearable class="search" />
       <span class="toolbar-hint">共 {{ filtered.length }} 个账号</span>
     </div>
 
@@ -287,7 +288,9 @@ onMounted(load)
         <span>初始密码</span>
         <el-input v-model="createForm.password" type="password" show-password maxlength="72" />
       </div>
-      <p class="dialog-hint">至少 8 位，需同时包含字母和数字；创建后请让管理员首次登录尽快修改密码。</p>
+      <p class="dialog-hint">
+        至少 8 位，需同时包含字母和数字；创建后请让管理员首次登录尽快修改密码。
+      </p>
       <template #footer>
         <el-button @click="createDialog = false">取消</el-button>
         <el-button type="primary" :loading="creating" @click="submitCreate">创建</el-button>
@@ -338,7 +341,9 @@ onMounted(load)
       <p class="dialog-hint">重置后该管理员的所有 refresh token 会失效，需要重新登录。</p>
       <template #footer>
         <el-button @click="passwordDialog = false">取消</el-button>
-        <el-button type="primary" :loading="resettingPassword" @click="submitPassword">重置密码</el-button>
+        <el-button type="primary" :loading="resettingPassword" @click="submitPassword"
+          >重置密码</el-button
+        >
       </template>
     </el-dialog>
   </div>

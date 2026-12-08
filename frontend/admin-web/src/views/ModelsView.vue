@@ -6,7 +6,7 @@ import type {
   AdminModelConfig,
   AdminModelUpdatePayload,
   ApiResult,
-  ModelTestResult,
+  ModelTestResult
 } from '../api/types'
 
 const config = ref<AdminModelConfig | null>(null)
@@ -26,21 +26,21 @@ function emptyPayload(): AdminModelUpdatePayload {
       maxTokens: 1600,
       temperature: 0.25,
       inputPrice: 2,
-      outputPrice: 8,
+      outputPrice: 8
     },
     embedding: {
       baseUrl: '',
       model: '',
       apiKey: '',
       dimension: 1024,
-      batchSize: 16,
+      batchSize: 16
     },
     rerank: {
       enabled: false,
       baseUrl: '',
       model: '',
-      apiKey: '',
-    },
+      apiKey: ''
+    }
   }
 }
 
@@ -76,21 +76,21 @@ function openEdit() {
       maxTokens: config.value.chat.maxTokens,
       temperature: config.value.chat.temperature,
       inputPrice: config.value.chat.inputPrice,
-      outputPrice: config.value.chat.outputPrice,
+      outputPrice: config.value.chat.outputPrice
     },
     embedding: {
       baseUrl: config.value.embedding.baseUrl,
       model: config.value.embedding.model,
       apiKey: '',
       dimension: config.value.embedding.dimension,
-      batchSize: config.value.embedding.batchSize,
+      batchSize: config.value.embedding.batchSize
     },
     rerank: {
       enabled: config.value.rerank.enabled,
       baseUrl: config.value.rerank.baseUrl,
       model: config.value.rerank.model,
-      apiKey: '',
-    },
+      apiKey: ''
+    }
   }
   editVisible.value = true
 }
@@ -152,15 +152,36 @@ onMounted(load)
               <div class="eyebrow">CHAT</div>
               <h2>{{ config.chat.provider }} · {{ config.chat.model }}</h2>
             </div>
-            <span class="pill" :class="{ ok: config.chat.configured }">{{ config.chat.configured ? '已配置' : '未配置' }}</span>
+            <span class="pill" :class="{ ok: config.chat.configured }">{{
+              config.chat.configured ? '已配置' : '未配置'
+            }}</span>
           </div>
-          <div class="kv"><span>Base URL</span><b>{{ config.chat.baseUrl }}</b></div>
-          <div class="kv"><span>模型</span><b>{{ config.chat.model }}</b></div>
-          <div class="kv"><span>API Key</span><b>{{ keyState(config.chat.configured, config.chat.apiKeyMasked) }}</b></div>
-          <div class="kv"><span>max tokens</span><b>{{ config.chat.maxTokens }}</b></div>
-          <div class="kv"><span>temperature</span><b>{{ config.chat.temperature }}</b></div>
-          <div class="kv"><span>单价 / 1M</span><b>输入 {{ formatCost(config.chat.inputPrice) }} · 输出 {{ formatCost(config.chat.outputPrice) }}</b></div>
-          <el-button class="test-btn" :loading="testing === 'CHAT'" @click="test('CHAT')">测试 Chat 连接</el-button>
+          <div class="kv">
+            <span>Base URL</span><b>{{ config.chat.baseUrl }}</b>
+          </div>
+          <div class="kv">
+            <span>模型</span><b>{{ config.chat.model }}</b>
+          </div>
+          <div class="kv">
+            <span>API Key</span
+            ><b>{{ keyState(config.chat.configured, config.chat.apiKeyMasked) }}</b>
+          </div>
+          <div class="kv">
+            <span>max tokens</span><b>{{ config.chat.maxTokens }}</b>
+          </div>
+          <div class="kv">
+            <span>temperature</span><b>{{ config.chat.temperature }}</b>
+          </div>
+          <div class="kv">
+            <span>单价 / 1M</span
+            ><b
+              >输入 {{ formatCost(config.chat.inputPrice) }} · 输出
+              {{ formatCost(config.chat.outputPrice) }}</b
+            >
+          </div>
+          <el-button class="test-btn" :loading="testing === 'CHAT'" @click="test('CHAT')"
+            >测试 Chat 连接</el-button
+          >
         </section>
 
         <section class="panel">
@@ -169,15 +190,32 @@ onMounted(load)
               <div class="eyebrow">EMBEDDING</div>
               <h2>{{ config.embedding.provider }} · {{ config.embedding.model }}</h2>
             </div>
-            <span class="pill" :class="{ ok: config.embedding.configured }">{{ config.embedding.configured ? '已配置' : '未配置' }}</span>
+            <span class="pill" :class="{ ok: config.embedding.configured }">{{
+              config.embedding.configured ? '已配置' : '未配置'
+            }}</span>
           </div>
-          <div class="kv"><span>Base URL</span><b>{{ config.embedding.baseUrl }}</b></div>
-          <div class="kv"><span>模型</span><b>{{ config.embedding.model }}</b></div>
-          <div class="kv"><span>API Key</span><b>{{ keyState(config.embedding.configured, config.embedding.apiKeyMasked) }}</b></div>
-          <div class="kv"><span>维度</span><b>{{ config.embedding.dimension }}</b></div>
-          <div class="kv"><span>batch size</span><b>{{ config.embedding.batchSize }}</b></div>
-          <div class="kv"><span>单价 / 1M</span><b>{{ formatCost(config.embedding.inputPrice) }}</b></div>
-          <el-button class="test-btn" :loading="testing === 'EMBEDDING'" @click="test('EMBEDDING')">测试 Embedding 连接</el-button>
+          <div class="kv">
+            <span>Base URL</span><b>{{ config.embedding.baseUrl }}</b>
+          </div>
+          <div class="kv">
+            <span>模型</span><b>{{ config.embedding.model }}</b>
+          </div>
+          <div class="kv">
+            <span>API Key</span
+            ><b>{{ keyState(config.embedding.configured, config.embedding.apiKeyMasked) }}</b>
+          </div>
+          <div class="kv">
+            <span>维度</span><b>{{ config.embedding.dimension }}</b>
+          </div>
+          <div class="kv">
+            <span>batch size</span><b>{{ config.embedding.batchSize }}</b>
+          </div>
+          <div class="kv">
+            <span>单价 / 1M</span><b>{{ formatCost(config.embedding.inputPrice) }}</b>
+          </div>
+          <el-button class="test-btn" :loading="testing === 'EMBEDDING'" @click="test('EMBEDDING')"
+            >测试 Embedding 连接</el-button
+          >
         </section>
       </div>
 
@@ -187,25 +225,48 @@ onMounted(load)
             <div class="eyebrow">RERANK</div>
             <h2>{{ config.rerank.model }}</h2>
           </div>
-          <span class="pill" :class="{ ok: config.rerank.configured }">{{ config.rerank.configured ? '已启用' : '未启用' }}</span>
+          <span class="pill" :class="{ ok: config.rerank.configured }">{{
+            config.rerank.configured ? '已启用' : '未启用'
+          }}</span>
         </div>
         <div class="rerank-grid">
-          <div class="kv"><span>开关</span><b>{{ config.rerank.enabled ? '开启' : '关闭' }}</b></div>
-          <div class="kv"><span>Base URL</span><b>{{ config.rerank.baseUrl }}</b></div>
-          <div class="kv"><span>模型</span><b>{{ config.rerank.model }}</b></div>
-          <div class="kv"><span>API Key</span><b>{{ keyState(config.rerank.configured, config.rerank.apiKeyMasked) }}</b></div>
+          <div class="kv">
+            <span>开关</span><b>{{ config.rerank.enabled ? '开启' : '关闭' }}</b>
+          </div>
+          <div class="kv">
+            <span>Base URL</span><b>{{ config.rerank.baseUrl }}</b>
+          </div>
+          <div class="kv">
+            <span>模型</span><b>{{ config.rerank.model }}</b>
+          </div>
+          <div class="kv">
+            <span>API Key</span
+            ><b>{{ keyState(config.rerank.configured, config.rerank.apiKeyMasked) }}</b>
+          </div>
         </div>
-        <el-button class="test-btn" :loading="testing === 'RERANK'" @click="test('RERANK')">测试 Rerank 连接</el-button>
+        <el-button class="test-btn" :loading="testing === 'RERANK'" @click="test('RERANK')"
+          >测试 Rerank 连接</el-button
+        >
       </section>
 
       <section class="panel budget-panel">
         <div class="eyebrow">BUDGET</div>
         <h2>默认预算</h2>
         <div class="budget-grid">
-          <div><span>全站月 tokens</span><b>{{ config.budget.globalMonthlyTokens.toLocaleString() }}</b></div>
-          <div><span>全站月成本</span><b>{{ formatCost(config.budget.globalMonthlyCost) }}</b></div>
-          <div><span>新用户月 tokens</span><b>{{ config.budget.defaultUserTokens.toLocaleString() }}</b></div>
-          <div><span>新用户月成本</span><b>{{ formatCost(config.budget.defaultUserCost) }}</b></div>
+          <div>
+            <span>全站月 tokens</span
+            ><b>{{ config.budget.globalMonthlyTokens.toLocaleString() }}</b>
+          </div>
+          <div>
+            <span>全站月成本</span><b>{{ formatCost(config.budget.globalMonthlyCost) }}</b>
+          </div>
+          <div>
+            <span>新用户月 tokens</span
+            ><b>{{ config.budget.defaultUserTokens.toLocaleString() }}</b>
+          </div>
+          <div>
+            <span>新用户月成本</span><b>{{ formatCost(config.budget.defaultUserCost) }}</b>
+          </div>
         </div>
       </section>
 
@@ -213,81 +274,128 @@ onMounted(load)
         <div class="eyebrow">TEST RESULT</div>
         <h2>{{ testResult.type }} · {{ testResult.result.ok ? '连接成功' : '连接失败' }}</h2>
         <p>{{ testResult.result.message }}</p>
-        <p class="muted">耗时 {{ testResult.result.latencyMs }} ms · 模型 {{ testResult.result.model || '-' }}</p>
+        <p class="muted">
+          耗时 {{ testResult.result.latencyMs }} ms · 模型 {{ testResult.result.model || '-' }}
+        </p>
       </section>
 
       <p class="config-note">
-        配置来源：{{ config.source === 'DATABASE' ? '数据库覆盖值' : '服务端环境变量' }}，数据库优先。
-        保存后 user-api 最多 5 秒生效；Embedding provider 由启动配置决定，切换 dev/http 需要重启。
-        修改 Embedding 模型或维度后，已有切片需要重新索引。默认配额和全站预算可在「系统设置」中修改。
+        配置来源：{{
+          config.source === 'DATABASE' ? '数据库覆盖值' : '服务端环境变量'
+        }}，数据库优先。 保存后 user-api 最多 5 秒生效；Embedding provider 由启动配置决定，切换
+        dev/http 需要重启。 修改 Embedding
+        模型或维度后，已有切片需要重新索引。默认配额和全站预算可在「系统设置」中修改。
       </p>
     </template>
 
     <el-dialog v-model="editVisible" title="编辑模型配置" width="760px" class="model-edit-dialog">
       <el-form label-width="130px">
         <div class="edit-scroll">
-        <div class="edit-section">Chat</div>
-        <div class="edit-grid">
-          <el-form-item label="Base URL">
-            <el-input v-model="edit.chat.baseUrl" placeholder="https://api.deepseek.com/v1" />
-          </el-form-item>
-          <el-form-item label="模型">
-            <el-input v-model="edit.chat.model" placeholder="deepseek-chat" />
-          </el-form-item>
-          <el-form-item label="API Key">
-            <el-input v-model="edit.chat.apiKey" placeholder="留空保持现有 key" show-password />
-          </el-form-item>
-          <el-form-item label="max tokens">
-            <el-input-number v-model="edit.chat.maxTokens" :min="64" :max="8192" :step="128" style="width: 100%" />
-          </el-form-item>
-          <el-form-item label="temperature">
-            <el-input-number v-model="edit.chat.temperature" :min="0" :max="2" :step="0.05" :precision="2" style="width: 100%" />
-          </el-form-item>
-          <el-form-item label="输入单价 / 1M">
-            <el-input-number v-model="edit.chat.inputPrice" :min="0" :step="0.1" :precision="4" style="width: 100%" />
-          </el-form-item>
-          <el-form-item label="输出单价 / 1M">
-            <el-input-number v-model="edit.chat.outputPrice" :min="0" :step="0.1" :precision="4" style="width: 100%" />
-          </el-form-item>
-        </div>
+          <div class="edit-section">Chat</div>
+          <div class="edit-grid">
+            <el-form-item label="Base URL">
+              <el-input v-model="edit.chat.baseUrl" placeholder="https://api.deepseek.com/v1" />
+            </el-form-item>
+            <el-form-item label="模型">
+              <el-input v-model="edit.chat.model" placeholder="deepseek-chat" />
+            </el-form-item>
+            <el-form-item label="API Key">
+              <el-input v-model="edit.chat.apiKey" placeholder="留空保持现有 key" show-password />
+            </el-form-item>
+            <el-form-item label="max tokens">
+              <el-input-number
+                v-model="edit.chat.maxTokens"
+                :min="64"
+                :max="8192"
+                :step="128"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <el-form-item label="temperature">
+              <el-input-number
+                v-model="edit.chat.temperature"
+                :min="0"
+                :max="2"
+                :step="0.05"
+                :precision="2"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <el-form-item label="输入单价 / 1M">
+              <el-input-number
+                v-model="edit.chat.inputPrice"
+                :min="0"
+                :step="0.1"
+                :precision="4"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <el-form-item label="输出单价 / 1M">
+              <el-input-number
+                v-model="edit.chat.outputPrice"
+                :min="0"
+                :step="0.1"
+                :precision="4"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </div>
 
-        <div class="edit-section">Embedding</div>
-        <div class="edit-grid">
-          <el-form-item label="Provider">
-            <el-input :model-value="config?.embedding.provider || '-'" disabled />
-          </el-form-item>
-          <el-form-item label="Base URL">
-            <el-input v-model="edit.embedding.baseUrl" placeholder="https://api.siliconflow.cn/v1" />
-          </el-form-item>
-          <el-form-item label="模型">
-            <el-input v-model="edit.embedding.model" placeholder="BAAI/bge-m3" />
-          </el-form-item>
-          <el-form-item label="API Key">
-            <el-input v-model="edit.embedding.apiKey" placeholder="留空保持现有 key" show-password />
-          </el-form-item>
-          <el-form-item label="维度">
-            <el-input-number v-model="edit.embedding.dimension" :min="8" :max="4096" :step="128" style="width: 100%" />
-          </el-form-item>
-          <el-form-item label="batch size">
-            <el-input-number v-model="edit.embedding.batchSize" :min="1" :max="64" style="width: 100%" />
-          </el-form-item>
-        </div>
+          <div class="edit-section">Embedding</div>
+          <div class="edit-grid">
+            <el-form-item label="Provider">
+              <el-input :model-value="config?.embedding.provider || '-'" disabled />
+            </el-form-item>
+            <el-form-item label="Base URL">
+              <el-input
+                v-model="edit.embedding.baseUrl"
+                placeholder="https://api.siliconflow.cn/v1"
+              />
+            </el-form-item>
+            <el-form-item label="模型">
+              <el-input v-model="edit.embedding.model" placeholder="BAAI/bge-m3" />
+            </el-form-item>
+            <el-form-item label="API Key">
+              <el-input
+                v-model="edit.embedding.apiKey"
+                placeholder="留空保持现有 key"
+                show-password
+              />
+            </el-form-item>
+            <el-form-item label="维度">
+              <el-input-number
+                v-model="edit.embedding.dimension"
+                :min="8"
+                :max="4096"
+                :step="128"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <el-form-item label="batch size">
+              <el-input-number
+                v-model="edit.embedding.batchSize"
+                :min="1"
+                :max="64"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </div>
 
-        <div class="edit-section">Rerank</div>
-        <div class="edit-grid">
-          <el-form-item label="启用">
-            <el-switch v-model="edit.rerank.enabled" />
-          </el-form-item>
-          <el-form-item label="Base URL">
-            <el-input v-model="edit.rerank.baseUrl" placeholder="https://api.siliconflow.cn/v1" />
-          </el-form-item>
-          <el-form-item label="模型">
-            <el-input v-model="edit.rerank.model" placeholder="BAAI/bge-reranker-v2-m3" />
-          </el-form-item>
-          <el-form-item label="API Key">
-            <el-input v-model="edit.rerank.apiKey" placeholder="留空保持现有 key" show-password />
-          </el-form-item>
-        </div>
+          <div class="edit-section">Rerank</div>
+          <div class="edit-grid">
+            <el-form-item label="启用">
+              <el-switch v-model="edit.rerank.enabled" />
+            </el-form-item>
+            <el-form-item label="Base URL">
+              <el-input v-model="edit.rerank.baseUrl" placeholder="https://api.siliconflow.cn/v1" />
+            </el-form-item>
+            <el-form-item label="模型">
+              <el-input v-model="edit.rerank.model" placeholder="BAAI/bge-reranker-v2-m3" />
+            </el-form-item>
+            <el-form-item label="API Key">
+              <el-input v-model="edit.rerank.apiKey" placeholder="留空保持现有 key" show-password />
+            </el-form-item>
+          </div>
         </div>
       </el-form>
 

@@ -21,13 +21,13 @@ const caseForm = ref({
   question: '',
   expectedChunkIds: '',
   expectedArticleIds: '',
-  goldAnswer: '',
+  goldAnswer: ''
 })
 
 const runForm = ref({
   userId: 1,
   name: '',
-  topK: 5,
+  topK: 5
 })
 
 async function load() {
@@ -35,7 +35,7 @@ async function load() {
   try {
     const [caseResponse, runResponse] = await Promise.all([
       api.get<ApiResult<PageResult<EvalCase>>>('/eval/cases?page=1&pageSize=50'),
-      api.get<ApiResult<PageResult<EvalRun>>>('/eval/runs?page=1&pageSize=50'),
+      api.get<ApiResult<PageResult<EvalRun>>>('/eval/runs?page=1&pageSize=50')
     ])
     cases.value = caseResponse.data.data.items
     runs.value = runResponse.data.data.items
@@ -67,7 +67,7 @@ async function createCase() {
       expectedArticleIds: parseIds(caseForm.value.expectedArticleIds),
       goldAnswer: caseForm.value.goldAnswer.trim() || null,
       tags: [],
-      status: 'ACTIVE',
+      status: 'ACTIVE'
     })
     caseDialog.value = false
     caseForm.value.question = ''
@@ -94,7 +94,7 @@ async function createRun() {
       userId: runForm.value.userId,
       name: runForm.value.name.trim(),
       topK: runForm.value.topK,
-      rerank: true,
+      rerank: true
     })
     runDialog.value = false
     runForm.value.name = ''
@@ -186,7 +186,9 @@ onMounted(load)
         <el-table-column prop="topK" label="topK" width="80" />
         <el-table-column label="召回率" width="110">
           <template #default="{ row }">
-            {{ row.metrics?.avgRecallAt5 != null ? Number(row.metrics.avgRecallAt5).toFixed(3) : '-' }}
+            {{
+              row.metrics?.avgRecallAt5 != null ? Number(row.metrics.avgRecallAt5).toFixed(3) : '-'
+            }}
           </template>
         </el-table-column>
         <el-table-column label="指标" min-width="220" show-overflow-tooltip>
@@ -284,7 +286,9 @@ onMounted(load)
             </template>
           </el-table-column>
           <el-table-column label="耗时" width="90">
-            <template #default="{ row }">{{ row.latencyMs != null ? `${row.latencyMs} ms` : '-' }}</template>
+            <template #default="{ row }">{{
+              row.latencyMs != null ? `${row.latencyMs} ms` : '-'
+            }}</template>
           </el-table-column>
           <el-table-column label="成本" width="110">
             <template #default="{ row }">

@@ -6,7 +6,7 @@ import type {
   AdminSettings,
   AdminSettingsUpdatePayload,
   AlertTestResult,
-  ApiResult,
+  ApiResult
 } from '../api/types'
 
 const config = ref<AdminSettings | null>(null)
@@ -34,7 +34,7 @@ function defaults(): AdminSettingsUpdatePayload {
     registrationInvitationRequired: false,
     registrationInvitationCode: '',
     alertWebhookEnabled: false,
-    alertWebhookUrl: '',
+    alertWebhookUrl: ''
   }
 }
 
@@ -57,7 +57,7 @@ function fillForm(settings: AdminSettings) {
     registrationInvitationRequired: settings.registrationInvitationRequired,
     registrationInvitationCode: settings.registrationInvitationCode || '',
     alertWebhookEnabled: settings.alertWebhookEnabled,
-    alertWebhookUrl: settings.alertWebhookUrl || '',
+    alertWebhookUrl: settings.alertWebhookUrl || ''
   }
 }
 
@@ -248,7 +248,8 @@ onMounted(load)
           <el-button :loading="testingWebhook" @click="testWebhook">测试 Webhook</el-button>
         </div>
         <p class="hint">
-          达到告警阈值或全站预算用尽时，user-api 会向该 URL POST 一次事件；同一月份同一级别只发送一次。
+          达到告警阈值或全站预算用尽时，user-api 会向该 URL POST
+          一次事件；同一月份同一级别只发送一次。
         </p>
 
         <div class="section-title">RAG 检索</div>
@@ -272,12 +273,7 @@ onMounted(load)
             />
           </el-form-item>
           <el-form-item label="检索 topK">
-            <el-input-number
-              v-model="form.ragTopK"
-              :min="1"
-              :max="20"
-              style="width: 100%"
-            />
+            <el-input-number v-model="form.ragTopK" :min="1" :max="20" style="width: 100%" />
           </el-form-item>
           <el-form-item label="混合检索">
             <el-switch v-model="form.ragHybridEnabled" />
@@ -290,8 +286,8 @@ onMounted(load)
           </el-form-item>
         </div>
         <p class="hint">
-          切片字数/重叠只影响之后新入库或重新索引的资料；topK、混合检索、rerank 和强制引用作用于之后的问题。
-          Rerank 还需要在「模型配置」中启用且配置 Key。
+          切片字数/重叠只影响之后新入库或重新索引的资料；topK、混合检索、rerank
+          和强制引用作用于之后的问题。 Rerank 还需要在「模型配置」中启用且配置 Key。
         </p>
 
         <div class="actions">

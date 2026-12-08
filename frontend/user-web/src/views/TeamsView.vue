@@ -12,7 +12,7 @@ import type {
   Team,
   TeamDetail,
   TeamInvite,
-  TeamMember,
+  TeamMember
 } from '../api/types'
 
 const auth = useAuthStore()
@@ -38,7 +38,7 @@ const editDialog = ref(false)
 const editForm = reactive({
   name: '',
   monthlyTokenQuota: 0,
-  monthlyCostQuota: 0,
+  monthlyCostQuota: 0
 })
 const savingEdit = ref(false)
 
@@ -58,8 +58,12 @@ const inviteLoading = ref(false)
 const invite = ref<TeamInvite | null>(null)
 const inviteCopied = ref(false)
 
-const selected = computed(() => teamStore.teams.find((team) => team.id === selectedId.value) || null)
-const canManage = computed(() => selected.value?.myRole === 'OWNER' || selected.value?.myRole === 'ADMIN')
+const selected = computed(
+  () => teamStore.teams.find((team) => team.id === selectedId.value) || null
+)
+const canManage = computed(
+  () => selected.value?.myRole === 'OWNER' || selected.value?.myRole === 'ADMIN'
+)
 const isOwner = computed(() => selected.value?.myRole === 'OWNER')
 
 function roleLabel(role: string) {
@@ -104,7 +108,7 @@ async function loadTaxonomy(teamId: string) {
   try {
     const [tagResponse, folderResponse] = await Promise.all([
       api.get<ApiResult<Tag[]>>(`/teams/${teamId}/tags`),
-      api.get<ApiResult<ArticleFolder[]>>(`/teams/${teamId}/folders`),
+      api.get<ApiResult<ArticleFolder[]>>(`/teams/${teamId}/folders`)
     ])
     teamTags.value = tagResponse.data.data
     teamFolders.value = folderResponse.data.data
@@ -146,7 +150,7 @@ async function createTeamTag() {
   try {
     await api.post(`/teams/${selected.value.id}/tags`, {
       name: tagName.value.trim(),
-      color: tagColor.value,
+      color: tagColor.value
     })
     ElMessage.success('团队标签已创建')
     tagDialog.value = false
@@ -162,7 +166,7 @@ async function deleteTeamTag(tag: Tag) {
     await ElMessageBox.confirm(
       `删除团队标签「${tag.name}」？所有资料上的该标签关联会被移除。`,
       '删除团队标签',
-      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
     )
   } catch {
     return
@@ -189,7 +193,7 @@ async function createTeamFolder() {
   }
   try {
     await api.post(`/teams/${selected.value.id}/folders`, {
-      name: folderName.value.trim(),
+      name: folderName.value.trim()
     })
     ElMessage.success('团队文件夹已创建')
     folderDialog.value = false
@@ -205,7 +209,7 @@ async function deleteTeamFolder(folder: ArticleFolder) {
     await ElMessageBox.confirm(
       `删除团队文件夹「${folder.path}」？资料本身不会被删除。`,
       '删除团队文件夹',
-      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
     )
   } catch {
     return
@@ -227,7 +231,7 @@ async function submitCreate() {
   creating.value = true
   try {
     const { data } = await api.post<ApiResult<TeamDetail>>('/teams', {
-      name: createName.value.trim(),
+      name: createName.value.trim()
     })
     ElMessage.success('团队已创建')
     createDialog.value = false
@@ -259,7 +263,7 @@ async function submitEdit() {
     await api.put(`/teams/${selected.value.id}`, {
       name: editForm.name.trim(),
       monthlyTokenQuota: editForm.monthlyTokenQuota,
-      monthlyCostQuota: editForm.monthlyCostQuota,
+      monthlyCostQuota: editForm.monthlyCostQuota
     })
     ElMessage.success('团队信息已更新')
     editDialog.value = false
@@ -287,7 +291,7 @@ async function submitMember() {
   try {
     await api.post(`/teams/${selected.value.id}/members`, {
       email: memberEmail.value.trim(),
-      role: memberRole.value,
+      role: memberRole.value
     })
     ElMessage.success('成员已添加')
     memberDialog.value = false
@@ -312,7 +316,7 @@ async function submitJoin() {
   joining.value = true
   try {
     const { data } = await api.post<ApiResult<TeamDetail>>('/teams/join', {
-      code: joinCode.value.trim(),
+      code: joinCode.value.trim()
     })
     ElMessage.success(`已加入「${data.data.name}」`)
     joinDialog.value = false
@@ -336,10 +340,10 @@ async function createInvite() {
   if (!selected.value) return
   inviteLoading.value = true
   try {
-    const { data } = await api.post<ApiResult<TeamInvite>>(
-      `/teams/${selected.value.id}/invites`,
-      { role: inviteRole.value, email: inviteEmail.value.trim() || undefined },
-    )
+    const { data } = await api.post<ApiResult<TeamInvite>>(`/teams/${selected.value.id}/invites`, {
+      role: inviteRole.value,
+      email: inviteEmail.value.trim() || undefined
+    })
     invite.value = data.data
     inviteCopied.value = false
   } catch {
@@ -377,7 +381,7 @@ async function removeMember(member: TeamMember) {
     await ElMessageBox.confirm(
       `将 ${member.email} 移出团队？移出后该成员将不能继续访问团队资料。`,
       '移除成员',
-      { confirmButtonText: '移除', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonText: '移除', cancelButtonText: '取消', type: 'warning' }
     )
   } catch {
     return
@@ -397,7 +401,7 @@ async function transferOwner(member: TeamMember) {
     await ElMessageBox.confirm(
       `将团队所有权转让给 ${member.email}？转让后你将成为管理员，只有新所有者可以解散团队。`,
       '转让所有权',
-      { confirmButtonText: '转让', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonText: '转让', cancelButtonText: '取消', type: 'warning' }
     )
   } catch {
     return
@@ -417,7 +421,7 @@ async function dissolveTeam() {
     await ElMessageBox.confirm(
       `解散「${selected.value.name}」？团队成员会被移除，共享资料会回到各自所有者的个人资料库，邀请码全部失效。`,
       '解散团队',
-      { confirmButtonText: '解散团队', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonText: '解散团队', cancelButtonText: '取消', type: 'warning' }
     )
   } catch {
     return
@@ -438,7 +442,7 @@ async function leaveTeam() {
     await ElMessageBox.confirm(
       `退出「${selected.value.name}」？退出后需要重新被邀请才能访问团队资料。`,
       '退出团队',
-      { confirmButtonText: '退出', cancelButtonText: '取消', type: 'warning' },
+      { confirmButtonText: '退出', cancelButtonText: '取消', type: 'warning' }
     )
   } catch {
     return
@@ -488,7 +492,10 @@ onMounted(() => loadTeams())
             <b>{{ team.name }}</b>
             <i :class="roleClass(team.myRole)">{{ roleLabel(team.myRole) }}</i>
           </span>
-          <span class="team-card-meta">{{ team.memberCount }} 人 · {{ team.monthlyTokenQuota.toLocaleString() }} tokens/月</span>
+          <span class="team-card-meta"
+            >{{ team.memberCount }} 人 ·
+            {{ team.monthlyTokenQuota.toLocaleString() }} tokens/月</span
+          >
         </button>
       </aside>
 
@@ -502,7 +509,9 @@ onMounted(() => loadTeams())
           <div class="detail-actions">
             <el-button v-if="isOwner" text @click="openEdit">编辑团队</el-button>
             <el-button v-if="isOwner" text type="danger" @click="dissolveTeam">解散团队</el-button>
-            <el-button v-if="detail.myRole !== 'OWNER'" text type="danger" @click="leaveTeam">退出团队</el-button>
+            <el-button v-if="detail.myRole !== 'OWNER'" text type="danger" @click="leaveTeam"
+              >退出团队</el-button
+            >
           </div>
         </div>
 
@@ -528,9 +537,7 @@ onMounted(() => loadTeams())
           </div>
           <div v-if="canManage" class="member-actions-head">
             <el-button size="small" @click="openInvite">邀请码</el-button>
-            <el-button size="small" type="primary" @click="openMemberDialog">
-              添加成员
-            </el-button>
+            <el-button size="small" type="primary" @click="openMemberDialog"> 添加成员 </el-button>
           </div>
         </div>
 
@@ -546,7 +553,9 @@ onMounted(() => loadTeams())
             <span :class="roleClass(member.role)">{{ roleLabel(member.role) }}</span>
             <span class="member-joined">{{ formatUtcTime(member.joinedAt) }}</span>
             <div class="member-actions">
-              <template v-if="canManage && member.role !== 'OWNER' && member.userId !== auth.user?.id">
+              <template
+                v-if="canManage && member.role !== 'OWNER' && member.userId !== auth.user?.id"
+              >
                 <el-select
                   v-if="isOwner"
                   :model-value="member.role"
@@ -615,7 +624,12 @@ onMounted(() => loadTeams())
     <el-dialog v-model="joinDialog" title="加入团队" width="440px">
       <div class="dialog-field">
         <span>邀请码</span>
-        <el-input v-model="joinCode" maxlength="32" placeholder="输入团队邀请码" @keyup.enter="submitJoin" />
+        <el-input
+          v-model="joinCode"
+          maxlength="32"
+          placeholder="输入团队邀请码"
+          @keyup.enter="submitJoin"
+        />
       </div>
       <p class="dialog-hint">邀请码由团队所有者或管理员生成，单次使用，7 天内有效。</p>
       <template #footer>
@@ -635,7 +649,12 @@ onMounted(() => loadTeams())
         </div>
         <div class="dialog-field">
           <span>邮箱（可选，配置 SMTP 后发送邀请邮件）</span>
-          <el-input v-model="inviteEmail" type="email" maxlength="190" placeholder="member@example.com" />
+          <el-input
+            v-model="inviteEmail"
+            type="email"
+            maxlength="190"
+            placeholder="member@example.com"
+          />
         </div>
         <p class="dialog-hint">邀请码单次使用，7 天内有效；成员使用后自动加入团队。</p>
       </template>
@@ -647,7 +666,9 @@ onMounted(() => loadTeams())
             {{ inviteCopied ? '已复制' : '复制' }}
           </el-button>
         </div>
-        <p class="dialog-hint">角色：{{ roleLabel(invite.role) }} · 过期时间：{{ formatUtcTime(invite.expiresAt) }}</p>
+        <p class="dialog-hint">
+          角色：{{ roleLabel(invite.role) }} · 过期时间：{{ formatUtcTime(invite.expiresAt) }}
+        </p>
       </template>
       <template #footer>
         <el-button @click="inviteDialog = false">关闭</el-button>
@@ -660,7 +681,12 @@ onMounted(() => loadTeams())
     <el-dialog v-model="tagDialog" title="添加团队标签" width="440px">
       <div class="dialog-field">
         <span>标签名</span>
-        <el-input v-model="tagName" maxlength="64" placeholder="例如：竞品调研" @keyup.enter="createTeamTag" />
+        <el-input
+          v-model="tagName"
+          maxlength="64"
+          placeholder="例如：竞品调研"
+          @keyup.enter="createTeamTag"
+        />
       </div>
       <div class="dialog-field">
         <span>颜色</span>
@@ -676,7 +702,12 @@ onMounted(() => loadTeams())
     <el-dialog v-model="folderDialog" title="添加团队文件夹" width="440px">
       <div class="dialog-field">
         <span>文件夹名</span>
-        <el-input v-model="folderName" maxlength="64" placeholder="例如：用户研究" @keyup.enter="createTeamFolder" />
+        <el-input
+          v-model="folderName"
+          maxlength="64"
+          placeholder="例如：用户研究"
+          @keyup.enter="createTeamFolder"
+        />
       </div>
       <p class="dialog-hint">团队文件夹只用于组织共享资料，不会改变本地浏览器书签。</p>
       <template #footer>
@@ -704,11 +735,22 @@ onMounted(() => loadTeams())
       </div>
       <div class="dialog-field">
         <span>月 token 配额</span>
-        <el-input-number v-model="editForm.monthlyTokenQuota" :min="0" :step="100000" style="width: 100%" />
+        <el-input-number
+          v-model="editForm.monthlyTokenQuota"
+          :min="0"
+          :step="100000"
+          style="width: 100%"
+        />
       </div>
       <div class="dialog-field">
         <span>月成本配额（¥）</span>
-        <el-input-number v-model="editForm.monthlyCostQuota" :min="0" :step="1" :precision="2" style="width: 100%" />
+        <el-input-number
+          v-model="editForm.monthlyCostQuota"
+          :min="0"
+          :step="1"
+          :precision="2"
+          style="width: 100%"
+        />
       </div>
       <p class="dialog-hint">团队问答会同时受个人配额和团队配额限制。</p>
       <template #footer>
@@ -729,7 +771,9 @@ onMounted(() => loadTeams())
           <el-option v-if="isOwner" label="管理员" value="ADMIN" />
         </el-select>
       </div>
-      <p class="dialog-hint">对方必须先注册拾页；管理员可以添加/移除成员，所有者可以管理管理员和团队配额。</p>
+      <p class="dialog-hint">
+        对方必须先注册拾页；管理员可以添加/移除成员，所有者可以管理管理员和团队配额。
+      </p>
       <template #footer>
         <el-button @click="memberDialog = false">取消</el-button>
         <el-button type="primary" :loading="addingMember" @click="submitMember">添加</el-button>
@@ -757,7 +801,9 @@ onMounted(() => loadTeams())
   background: #fff;
   padding: 12px;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 .team-card:hover {
   border-color: #c9c6bd;

@@ -1,18 +1,12 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import {
-  clearSession,
-  getAccessToken,
-  getRefreshToken,
-  saveTokens,
-  saveUser,
-} from './authStorage'
+import { clearSession, getAccessToken, getRefreshToken, saveTokens, saveUser } from './authStorage'
 import type { ApiResult, TokenResponse } from './types'
 
 export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:18080/api/v1'
 
 const api = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 20000,
+  timeout: 20000
 })
 
 const authPaths = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/extension-token']
@@ -31,7 +25,7 @@ async function requestNewAccessToken(): Promise<string> {
   const { data } = await axios.post<ApiResult<TokenResponse>>(
     `${apiBaseUrl}/auth/refresh`,
     { refreshToken },
-    { timeout: 20000, headers: { 'X-Client': 'web' } },
+    { timeout: 20000, headers: { 'X-Client': 'web' } }
   )
   saveTokens(data.data.accessToken, data.data.refreshToken)
   saveUser(data.data.user)
@@ -74,7 +68,7 @@ api.interceptors.response.use(
       }
       return Promise.reject(error)
     }
-  },
+  }
 )
 
 export default api

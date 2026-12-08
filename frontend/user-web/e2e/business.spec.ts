@@ -20,13 +20,15 @@ test.describe('business flow', () => {
       'E2E retrieval validation note.',
       'RAG chunk overlap and citation validation.',
       'The quick brown fox jumps over the lazy dog.',
-      '团队知识库切片与引用端到端验证。',
-    ].join(' ').repeat(20)
+      '团队知识库切片与引用端到端验证。'
+    ]
+      .join(' ')
+      .repeat(20)
     const fileInput = page.locator('input[type=file]').first()
     await fileInput.setInputFiles({
       name: 'e2e-note.md',
       mimeType: 'text/markdown',
-      buffer: Buffer.from(content, 'utf8'),
+      buffer: Buffer.from(content, 'utf8')
     })
 
     await expect(page.getByText('e2e-note').first()).toBeVisible({ timeout: 60_000 })

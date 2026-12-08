@@ -36,10 +36,10 @@ const router = createRouter({
         { path: 'eval', component: EvalView },
         { path: 'audit', component: AuditView },
         { path: 'team-audit', component: TeamAuditView },
-        { path: 'admins', component: AdminsView, meta: { superAdmin: true } },
-      ],
-    },
-  ],
+        { path: 'admins', component: AdminsView, meta: { superAdmin: true } }
+      ]
+    }
+  ]
 })
 
 router.beforeEach((to) => {

@@ -2,9 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { browser } from 'wxt/browser';
 import {
-  ApiError,
   cancelChat,
-  collectPage,
   deleteConversation,
   getArticle,
   getConversations,
@@ -20,6 +18,11 @@ import {
   streamChat,
 } from '../../src/lib/api';
 import { extractPageContent, pageTitle } from '../../src/lib/page';
+import { errorMessage } from '../../src/lib/errors';
+import ChatMessageList from './ChatMessageList.vue';
+import type { Mode, ScopeOption, Tab, UiMessage } from './types';
+import { usePageCollect } from './usePageCollect';
+import { usePanelLayout } from './usePanelLayout';
 import {
   getSettings,
   isConnected,
@@ -37,38 +40,33 @@ import type {
   Quota,
 } from '../../src/lib/types';
 
-type Mode = 'library' | 'page' | 'general';
-type Tab = 'chat' | 'save';
-
-const BALL_SIZE = 54;
-const VIEWPORT_MARGIN = 8;
-const DEFAULT_BALL_MARGIN = 24;
-const DEFAULT_PANEL_WIDTH = 480;
-const DEFAULT_PANEL_HEIGHT = 640;
-const MIN_PANEL_WIDTH = 360;
-const MIN_PANEL_HEIGHT = 420;
-
-interface ScopeOption {
-  key: string;
-  label: string;
-  type: ChatScopeType;
-  id?: string | null;
-}
-
-interface UiMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  citations: Citation[];
-  feedback?: 'UP' | 'DOWN' | null;
-  status?: string;
-  pending?: boolean;
-}
+const {
+  panelOpen,
+  panelEl,
+  panelStyle,
+  ballStyle,
+  resizing,
+  panelDragging,
+  applyUiPrefs,
+  positionPanel,
+  closePanel,
+  onWindowResize,
+  onBallPointerDown,
+  onBallPointerMove,
+  onBallPointerUp,
+  onBallClick,
+  startPanelDrag,
+  onPanelDragMove,
+  endPanelDrag,
+  onDocumentPointerDown,
+  startResize,
+  onResizeMove,
+  endResize,
+} = usePanelLayout({ onTogglePanel: () => void togglePanel() });
 
 const settings = ref<ExtensionSettings | null>(null);
 const serverSettings = ref<PluginSettings | null>(null);
 const connected = computed(() => Boolean(settings.value && isConnected(settings.value)));
-const panelOpen = ref(false);
 const tab = ref<Tab>('chat');
 const mode = ref<Mode>('library');
 const scopeKey = ref('all');
@@ -88,12 +86,7 @@ const lastQuestion = ref('');
 const requestId = ref<string | null>(null);
 const abortController = ref<AbortController | null>(null);
 const questionInput = ref('');
-const saveTitle = ref('');
-const saveMeta = ref('');
-const saveResult = ref('');
-const saveState = ref<'idle' | 'saving' | 'ok' | 'error'>('idle');
 const messagesEl = ref<HTMLElement | null>(null);
-const panelEl = ref<HTMLElement | null>(null);
 const dialogMode = ref<'rename' | 'delete' | null>(null);
 const dialogTarget = ref<Conversation | null>(null);
 const dialogValue = ref('');
@@ -101,19 +94,9 @@ const dialogError = ref('');
 const dialogBusy = ref(false);
 const dialogInputEl = ref<HTMLInputElement | null>(null);
 const initialized = ref(false);
-const viewportWidth = ref(window.innerWidth);
-const viewportHeight = ref(window.innerHeight);
-const ballX = ref(window.innerWidth - DEFAULT_BALL_MARGIN - BALL_SIZE);
-const ballY = ref(window.innerHeight - DEFAULT_BALL_MARGIN - BALL_SIZE);
-const panelLeft = ref(0);
-const panelTop = ref(0);
-const panelWidth = ref(DEFAULT_PANEL_WIDTH);
-const panelHeight = ref(DEFAULT_PANEL_HEIGHT);
-const panelAnchorRight = ref(true);
-const panelAnchorBottom = ref(true);
-const resizing = ref(false);
-const panelDragging = ref(false);
-const ballPositionReady = ref(false);
+const { saveTitle, saveMeta, saveResult, saveState, updateSaveMeta, savePage } = usePageCollect(
+  () => streaming.value,
+);
 
 const visible = computed(() => {
   if (panelOpen.value) return true;
@@ -123,8 +106,13 @@ const visible = computed(() => {
 });
 
 const currentScope = computed<ScopeOption>(() => {
-  return scopeOptions.value.find((item) => item.key === scopeKey.value)
-    || { key: 'all', label: '全部资料', type: 'ALL' };
+  return (
+    scopeOptions.value.find((item) => item.key === scopeKey.value) || {
+      key: 'all',
+      label: '全部资料',
+      type: 'ALL',
+    }
+  );
 });
 
 const quotaText = computed(() => {
@@ -149,368 +137,6 @@ const modeHint = computed(() => {
   return '回答基于你的资料库，并附原文引用。';
 });
 
-const ballStyle = computed(() => ({
-  left: `${ballX.value}px`,
-  top: `${ballY.value}px`,
-}));
-
-const renderPanelWidth = computed(() => {
-  return Math.min(panelWidth.value, Math.max(260, viewportWidth.value - VIEWPORT_MARGIN * 2));
-});
-
-const renderPanelHeight = computed(() => {
-  return Math.min(panelHeight.value, Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2));
-});
-
-const panelStyle = computed(() => ({
-  width: `${renderPanelWidth.value}px`,
-  height: `${renderPanelHeight.value}px`,
-  left: `${panelLeft.value}px`,
-  top: `${panelTop.value}px`,
-}));
-
-function anchoredPanelPosition(): { left: number; top: number } {
-  const width = renderPanelWidth.value;
-  const height = renderPanelHeight.value;
-  const margin = VIEWPORT_MARGIN;
-  const maxLeft = Math.max(margin, viewportWidth.value - width - margin);
-  const maxTop = Math.max(margin, viewportHeight.value - height - margin);
-  const left = panelAnchorRight.value
-    ? ballX.value + BALL_SIZE - width
-    : ballX.value;
-  const top = panelAnchorBottom.value
-    ? ballY.value + BALL_SIZE - height
-    : ballY.value;
-  return {
-    left: clamp(left, margin, maxLeft),
-    top: clamp(top, margin, maxTop),
-  };
-}
-
-function positionPanel() {
-  const base = anchoredPanelPosition();
-  panelLeft.value = base.left;
-  panelTop.value = base.top;
-}
-
-function updateAnchorFromPanel() {
-  const width = renderPanelWidth.value;
-  const height = renderPanelHeight.value;
-  const margin = VIEWPORT_MARGIN;
-  ballX.value = clamp(
-    panelAnchorRight.value ? panelLeft.value + width - BALL_SIZE : panelLeft.value,
-    margin,
-    Math.max(margin, viewportWidth.value - BALL_SIZE - margin),
-  );
-  ballY.value = clamp(
-    panelAnchorBottom.value ? panelTop.value + height - BALL_SIZE : panelTop.value,
-    margin,
-    Math.max(margin, viewportHeight.value - BALL_SIZE - margin),
-  );
-  ballPositionReady.value = true;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), Math.max(min, max));
-}
-
-function clampBallPosition() {
-  ballX.value = clamp(
-    ballX.value,
-    VIEWPORT_MARGIN,
-    Math.max(VIEWPORT_MARGIN, viewportWidth.value - BALL_SIZE - VIEWPORT_MARGIN),
-  );
-  ballY.value = clamp(
-    ballY.value,
-    VIEWPORT_MARGIN,
-    Math.max(VIEWPORT_MARGIN, viewportHeight.value - BALL_SIZE - VIEWPORT_MARGIN),
-  );
-}
-
-function defaultBallPosition() {
-  ballX.value = Math.max(VIEWPORT_MARGIN, viewportWidth.value - DEFAULT_BALL_MARGIN - BALL_SIZE);
-  ballY.value = Math.max(VIEWPORT_MARGIN, viewportHeight.value - DEFAULT_BALL_MARGIN - BALL_SIZE);
-}
-
-function updateBallAnchorSides() {
-  panelAnchorRight.value = ballX.value + BALL_SIZE / 2 > viewportWidth.value / 2;
-  panelAnchorBottom.value = ballY.value + BALL_SIZE / 2 > viewportHeight.value / 2;
-}
-
-function applyUiPrefs(next: ExtensionSettings) {
-  if (next.ballPosition) {
-    ballX.value = next.ballPosition.x;
-    ballY.value = next.ballPosition.y;
-    ballPositionReady.value = true;
-    clampBallPosition();
-  } else if (!ballPositionReady.value) {
-    defaultBallPosition();
-    ballPositionReady.value = true;
-  }
-  panelAnchorRight.value = next.panelAnchorRight !== false;
-  panelAnchorBottom.value = next.panelAnchorBottom !== false;
-  if (Number.isFinite(next.panelWidth)) {
-    panelWidth.value = clamp(next.panelWidth, MIN_PANEL_WIDTH, viewportWidth.value - VIEWPORT_MARGIN * 2);
-  }
-  if (Number.isFinite(next.panelHeight)) {
-    panelHeight.value = clamp(next.panelHeight, MIN_PANEL_HEIGHT, viewportHeight.value - VIEWPORT_MARGIN * 2);
-  }
-  if (panelOpen.value) positionPanel();
-}
-
-async function persistUiPrefs() {
-  await updateSettings({
-    ballPosition: {
-      x: Math.round(ballX.value),
-      y: Math.round(ballY.value),
-    },
-    panelAnchorRight: panelAnchorRight.value,
-    panelAnchorBottom: panelAnchorBottom.value,
-    panelWidth: Math.round(panelWidth.value),
-    panelHeight: Math.round(panelHeight.value),
-  });
-}
-
-function onWindowResize() {
-  viewportWidth.value = window.innerWidth;
-  viewportHeight.value = window.innerHeight;
-  clampBallPosition();
-  panelWidth.value = clamp(
-    panelWidth.value,
-    MIN_PANEL_WIDTH,
-    Math.max(260, viewportWidth.value - VIEWPORT_MARGIN * 2),
-  );
-  panelHeight.value = clamp(
-    panelHeight.value,
-    MIN_PANEL_HEIGHT,
-    Math.max(300, viewportHeight.value - VIEWPORT_MARGIN * 2),
-  );
-  if (panelOpen.value) {
-    positionPanel();
-  } else {
-    updateBallAnchorSides();
-  }
-}
-
-let ballDrag: {
-  startX: number;
-  startY: number;
-  originX: number;
-  originY: number;
-  moved: boolean;
-} | null = null;
-let suppressBallClickUntil = 0;
-
-function onBallPointerDown(event: PointerEvent) {
-  if (event.button !== 0) return;
-  ballDrag = {
-    startX: event.clientX,
-    startY: event.clientY,
-    originX: ballX.value,
-    originY: ballY.value,
-    moved: false,
-  };
-  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-}
-
-function onBallPointerMove(event: PointerEvent) {
-  if (!ballDrag) return;
-  const dx = event.clientX - ballDrag.startX;
-  const dy = event.clientY - ballDrag.startY;
-  if (!ballDrag.moved && Math.hypot(dx, dy) < 4) return;
-  ballDrag.moved = true;
-  ballX.value = clamp(
-    ballDrag.originX + dx,
-    VIEWPORT_MARGIN,
-    Math.max(VIEWPORT_MARGIN, viewportWidth.value - BALL_SIZE - VIEWPORT_MARGIN),
-  );
-  ballY.value = clamp(
-    ballDrag.originY + dy,
-    VIEWPORT_MARGIN,
-    Math.max(VIEWPORT_MARGIN, viewportHeight.value - BALL_SIZE - VIEWPORT_MARGIN),
-  );
-  if (panelOpen.value) positionPanel();
-}
-
-function onBallPointerUp(event: PointerEvent) {
-  if (!ballDrag) return;
-  const moved = ballDrag.moved;
-  ballDrag = null;
-  try {
-    (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
-  } catch {
-    // 指针已释放
-  }
-  if (moved) {
-    suppressBallClickUntil = Date.now() + 250;
-    updateBallAnchorSides();
-    void persistUiPrefs();
-  }
-}
-
-function onBallClick() {
-  if (Date.now() < suppressBallClickUntil) return;
-  void togglePanel();
-}
-
-let panelDrag: {
-  startX: number;
-  startY: number;
-  left: number;
-  top: number;
-  moved: boolean;
-} | null = null;
-
-function startPanelDrag(event: PointerEvent) {
-  if (event.button !== 0 || resizing.value) return;
-  const target = event.target as HTMLElement | null;
-  if (target?.closest('button, a, input, select, textarea')) return;
-  event.preventDefault();
-  panelDragging.value = true;
-  panelDrag = {
-    startX: event.clientX,
-    startY: event.clientY,
-    left: panelLeft.value,
-    top: panelTop.value,
-    moved: false,
-  };
-  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-}
-
-function onPanelDragMove(event: PointerEvent) {
-  if (!panelDrag) return;
-  const dx = event.clientX - panelDrag.startX;
-  const dy = event.clientY - panelDrag.startY;
-  if (!panelDrag.moved && Math.hypot(dx, dy) < 3) return;
-  panelDrag.moved = true;
-  const margin = VIEWPORT_MARGIN;
-  const width = renderPanelWidth.value;
-  const height = renderPanelHeight.value;
-  const left = clamp(
-    panelDrag.left + dx,
-    margin,
-    Math.max(margin, viewportWidth.value - width - margin),
-  );
-  const top = clamp(
-    panelDrag.top + dy,
-    margin,
-    Math.max(margin, viewportHeight.value - height - margin),
-  );
-  panelLeft.value = left;
-  panelTop.value = top;
-}
-
-function endPanelDrag(event: PointerEvent) {
-  if (!panelDrag) return;
-  const moved = panelDrag.moved;
-  panelDrag = null;
-  panelDragging.value = false;
-  try {
-    (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
-  } catch {
-    // 指针已释放
-  }
-  if (moved) {
-    updateAnchorFromPanel();
-    void persistUiPrefs();
-  }
-}
-
-function closePanel() {
-  if (!panelOpen.value) return;
-  updateAnchorFromPanel();
-  panelOpen.value = false;
-  void persistUiPrefs();
-}
-
-function onDocumentPointerDown(event: PointerEvent) {
-  if (!panelOpen.value) return;
-  if (panelEl.value && event.composedPath().includes(panelEl.value)) return;
-  closePanel();
-}
-
-type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se';
-
-let resizeDrag: {
-  startX: number;
-  startY: number;
-  width: number;
-  height: number;
-  left: number;
-  top: number;
-  corner: ResizeCorner;
-} | null = null;
-
-function startResize(event: PointerEvent, corner: ResizeCorner) {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  event.stopPropagation();
-  resizing.value = true;
-  resizeDrag = {
-    startX: event.clientX,
-    startY: event.clientY,
-    width: renderPanelWidth.value,
-    height: renderPanelHeight.value,
-    left: panelLeft.value,
-    top: panelTop.value,
-    corner,
-  };
-  (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-}
-
-function onResizeMove(event: PointerEvent) {
-  if (!resizeDrag) return;
-  const margin = VIEWPORT_MARGIN;
-  const dx = event.clientX - resizeDrag.startX;
-  const dy = event.clientY - resizeDrag.startY;
-  const minWidth = Math.min(MIN_PANEL_WIDTH, viewportWidth.value - margin * 2);
-  const minHeight = Math.min(MIN_PANEL_HEIGHT, viewportHeight.value - margin * 2);
-  const startRight = resizeDrag.left + resizeDrag.width;
-  const startBottom = resizeDrag.top + resizeDrag.height;
-  let width = resizeDrag.width;
-  let height = resizeDrag.height;
-  let left = resizeDrag.left;
-  let top = resizeDrag.top;
-
-  const maxWidthEast = viewportWidth.value - margin - resizeDrag.left;
-  const maxWidthWest = startRight - margin;
-  const maxHeightSouth = viewportHeight.value - margin - resizeDrag.top;
-  const maxHeightNorth = startBottom - margin;
-
-  if (resizeDrag.corner.includes('e')) {
-    width = clamp(resizeDrag.width + dx, minWidth, Math.max(minWidth, maxWidthEast));
-  }
-  if (resizeDrag.corner.includes('w')) {
-    width = clamp(resizeDrag.width - dx, minWidth, Math.max(minWidth, maxWidthWest));
-    left = startRight - width;
-  }
-  if (resizeDrag.corner.includes('s')) {
-    height = clamp(resizeDrag.height + dy, minHeight, Math.max(minHeight, maxHeightSouth));
-  }
-  if (resizeDrag.corner.includes('n')) {
-    height = clamp(resizeDrag.height - dy, minHeight, Math.max(minHeight, maxHeightNorth));
-    top = startBottom - height;
-  }
-
-  panelLeft.value = left;
-  panelTop.value = top;
-  panelWidth.value = width;
-  panelHeight.value = height;
-}
-
-function endResize(event: PointerEvent) {
-  if (!resizeDrag) return;
-  resizeDrag = null;
-  resizing.value = false;
-  try {
-    (event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId);
-  } catch {
-    // 指针已释放
-  }
-  updateAnchorFromPanel();
-  void persistUiPrefs();
-}
-
 function formatNumber(value: number): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}m`;
   if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
@@ -530,7 +156,9 @@ function isBlacklisted(plugin: PluginSettings | null): boolean {
   if (!plugin || !Array.isArray(plugin.siteBlacklist)) return false;
   const host = location.hostname.toLowerCase();
   return plugin.siteBlacklist.some((entry) => {
-    const value = String(entry || '').toLowerCase().trim();
+    const value = String(entry || '')
+      .toLowerCase()
+      .trim();
     return Boolean(value) && (host === value || host.endsWith(`.${value}`));
   });
 }
@@ -547,13 +175,20 @@ function scopeKeyFor(type: string, id?: string | null): string {
 
 function addScopeIfMissing(key: string, type: string, id?: string | null) {
   if (scopeOptions.value.some((item) => item.key === key)) return;
-  const label = type === 'FOLDER' ? '当前会话文件夹'
-    : type === 'TAG' ? '当前会话标签'
-      : type === 'ARTICLE' ? '单篇资料'
-        : type === 'TEAM' ? '当前会话团队'
-          : type === 'TEAM_TAG' ? '当前会话团队标签'
-            : type === 'TEAM_FOLDER' ? '当前会话团队文件夹'
-              : '当前会话范围';
+  const label =
+    type === 'FOLDER'
+      ? '当前会话文件夹'
+      : type === 'TAG'
+        ? '当前会话标签'
+        : type === 'ARTICLE'
+          ? '单篇资料'
+          : type === 'TEAM'
+            ? '当前会话团队'
+            : type === 'TEAM_TAG'
+              ? '当前会话团队标签'
+              : type === 'TEAM_FOLDER'
+                ? '当前会话团队文件夹'
+                : '当前会话范围';
   scopeOptions.value.push({ key, label, type: type as ChatScopeType, id });
 }
 
@@ -599,8 +234,8 @@ async function initialize(force = false) {
 
 function applyDefaultMode() {
   const defaultMode = serverSettings.value?.defaultMode;
-  mode.value = defaultMode === 'CURRENT' ? 'page'
-    : defaultMode === 'GENERAL' ? 'general' : 'library';
+  mode.value =
+    defaultMode === 'CURRENT' ? 'page' : defaultMode === 'GENERAL' ? 'general' : 'library';
   const type = serverSettings.value?.defaultScope;
   const id = serverSettings.value?.defaultScopeId;
   if (type === 'FOLDER' || type === 'TAG') {
@@ -693,9 +328,7 @@ async function loadConversations(page = 1, append = false) {
   else historyLoading.value = true;
   try {
     const data = await getConversations(page, 20);
-    conversations.value = append
-      ? [...conversations.value, ...data.items]
-      : data.items;
+    conversations.value = append ? [...conversations.value, ...data.items] : data.items;
     conversationPage.value = page;
     conversationTotal.value = data.total;
   } catch {
@@ -730,9 +363,7 @@ async function openConversation(conversation: Conversation) {
   }
   try {
     const page = await getMessages(conversation.id, 100);
-    messages.value = page.items
-      .filter((message) => message.role !== 'SYSTEM')
-      .map(toUiMessage);
+    messages.value = page.items.filter((message) => message.role !== 'SYSTEM').map(toUiMessage);
     await scrollToBottom();
   } catch (ex) {
     error.value = errorMessage(ex);
@@ -880,7 +511,11 @@ async function send(questionOverride?: string, appendUser = true) {
   await scrollToBottom();
 
   const handlers = {
-    onMeta: (meta: { requestId: string; conversationId?: string | null; messageId?: string | null }) => {
+    onMeta: (meta: {
+      requestId: string;
+      conversationId?: string | null;
+      messageId?: string | null;
+    }) => {
       requestId.value = meta.requestId;
       if (meta.conversationId) conversationId.value = meta.conversationId;
       if (meta.messageId) assistant.id = meta.messageId;
@@ -914,21 +549,32 @@ async function send(questionOverride?: string, appendUser = true) {
 
   try {
     if (pageMode) {
-      await streamChat('/chat/page-stream', {
-        url: location.href,
-        title: pageTitle(),
-        content,
-        question,
-      }, handlers, abortController.value.signal);
+      await streamChat(
+        '/chat/page-stream',
+        {
+          url: location.href,
+          title: pageTitle(),
+          content,
+          question,
+        },
+        handlers,
+        abortController.value.signal,
+      );
     } else {
-      const scope: ChatScope = mode.value === 'general'
-        ? { type: 'GENERAL', id: null }
-        : { type: currentScope.value.type, id: currentScope.value.id ?? null };
-      await streamChat('/chat/stream', {
-        conversationId: conversationId.value,
-        scope,
-        question,
-      }, handlers, abortController.value.signal);
+      const scope: ChatScope =
+        mode.value === 'general'
+          ? { type: 'GENERAL', id: null }
+          : { type: currentScope.value.type, id: currentScope.value.id ?? null };
+      await streamChat(
+        '/chat/stream',
+        {
+          conversationId: conversationId.value,
+          scope,
+          question,
+        },
+        handlers,
+        abortController.value.signal,
+      );
     }
     if (assistant.pending) {
       assistant.pending = false;
@@ -974,11 +620,6 @@ function onComposerEnter(event: KeyboardEvent) {
   void send();
 }
 
-function errorMessage(ex: unknown): string {
-  return ex instanceof ApiError ? ex.message
-    : ex instanceof Error ? ex.message : '操作失败，请稍后重试。';
-}
-
 async function submitFeedback(message: UiMessage, rating: 'UP' | 'DOWN') {
   if (!message.id || message.id.startsWith('local-')) return;
   try {
@@ -1003,37 +644,6 @@ async function openArticle(citation: Citation) {
   }
   if (settings.value) {
     openInNewTab(`${webBase(settings.value.apiBaseUrl)}/library`);
-  }
-}
-
-function updateSaveMeta() {
-  saveTitle.value = pageTitle();
-  saveMeta.value = `${location.href} · 约 ${extractPageContent().length.toLocaleString()} 字`;
-}
-
-async function savePage() {
-  if (streaming.value || saveState.value === 'saving') return;
-  const content = extractPageContent();
-  if (!content || content.length < 50) {
-    saveResult.value = '当前页没有提取到有效正文。';
-    saveState.value = 'error';
-    return;
-  }
-  saveState.value = 'saving';
-  saveResult.value = '';
-  try {
-    const data = await collectPage({
-      url: location.href,
-      title: pageTitle(),
-      content,
-    });
-    saveResult.value = data.duplicate
-      ? `已经收藏过这篇资料（#${data.articleId}）。`
-      : `已收藏并索引（#${data.articleId}），可以去网页端资料库查看。`;
-    saveState.value = 'ok';
-  } catch (ex) {
-    saveResult.value = errorMessage(ex);
-    saveState.value = 'error';
   }
 }
 
@@ -1109,7 +719,10 @@ function remove(conversation: Conversation) {
 
 function matchesShortcut(event: KeyboardEvent, shortcut?: string | null): boolean {
   if (!shortcut) return false;
-  const parts = String(shortcut).toLowerCase().split('+').map((part) => part.trim());
+  const parts = String(shortcut)
+    .toLowerCase()
+    .split('+')
+    .map((part) => part.trim());
   const key = parts.pop();
   if (!key || event.key.toLowerCase() !== key) return false;
   if (parts.includes('ctrl') !== event.ctrlKey) return false;
@@ -1160,8 +773,7 @@ function onRuntimeMessage(
 }
 
 let storageListener:
-  | ((changes: Record<string, { newValue?: unknown }>, area: string) => void)
-  | null = null;
+  ((changes: Record<string, { newValue?: unknown }>, area: string) => void) | null = null;
 
 onMounted(() => {
   void initialize();
@@ -1226,7 +838,9 @@ onBeforeUnmount(() => {
         <span v-if="settings?.shiyeUser" class="head-email" :title="settings.shiyeUser.email">
           {{ settings.shiyeUser.email }}
         </span>
-        <button v-if="connected" class="icon-btn" title="在网页端打开" @click="openWebChat">↗</button>
+        <button v-if="connected" class="icon-btn" title="在网页端打开" @click="openWebChat">
+          ↗
+        </button>
         <button class="icon-btn" title="插件设置" @click="openOptions">⚙</button>
         <button class="icon-btn" title="收起面板" @click="closePanel">—</button>
       </div>
@@ -1255,17 +869,23 @@ onBeforeUnmount(() => {
                 :class="{ active: mode === 'library' }"
                 :disabled="streaming"
                 @click="setMode('library')"
-              >资料库</button>
+              >
+                资料库
+              </button>
               <button
                 :class="{ active: mode === 'page' }"
                 :disabled="streaming"
                 @click="setMode('page')"
-              >当前页</button>
+              >
+                当前页
+              </button>
               <button
                 :class="{ active: mode === 'general' }"
                 :disabled="streaming"
                 @click="setMode('general')"
-              >通用</button>
+              >
+                通用
+              </button>
             </div>
             <span class="toolbar-spacer" />
             <span v-if="quota" class="quota" :title="quotaTitle">{{ quotaText }}</span>
@@ -1305,49 +925,20 @@ onBeforeUnmount(() => {
               class="history-more"
               :disabled="historyLoadingMore"
               @click="loadMoreConversations"
-            >{{ historyLoadingMore ? '加载中…' : '加载更多' }}</button>
+            >
+              {{ historyLoadingMore ? '加载中…' : '加载更多' }}
+            </button>
           </div>
 
           <div class="chat-pane">
             <div ref="messagesEl" class="messages">
-              <div v-if="!messages.length" class="chat-empty">
-                <span class="empty-mark">拾</span>
-                <b>问点什么？</b>
-                <p>回答只基于你资料库里的内容，并尽量给出引用。</p>
-              </div>
-              <div v-for="message in messages" :key="message.id" class="msg" :class="message.role">
-                <div class="msg-role">
-                  {{ message.role === 'user' ? '你' : '拾页' }}
-                  <span v-if="message.pending"> · 回答中…</span>
-                  <span v-else-if="message.status === 'ABORTED'"> · 已停止</span>
-                </div>
-                <div class="bubble">{{ message.content }}</div>
-                <div v-if="message.citations.length" class="citations">
-                  <button
-                    v-for="(citation, index) in message.citations"
-                    :key="citation.chunkId || index"
-                    class="cite"
-                    @click="openArticle(citation)"
-                  >
-                    <b>[{{ citation.rank || index + 1 }}] {{ citation.title || '引用资料' }}</b>
-                    <span>{{ citation.quote }}</span>
-                  </button>
-                </div>
-                <div v-if="message.role === 'assistant' && !message.pending" class="msg-tools">
-                  <button
-                    :class="{ active: message.feedback === 'UP' }"
-                    @click="submitFeedback(message, 'UP')"
-                  >有用</button>
-                  <button
-                    :class="{ active: message.feedback === 'DOWN' }"
-                    @click="submitFeedback(message, 'DOWN')"
-                  >没用</button>
-                  <button
-                    v-if="message.status === 'FAILED' && lastQuestion"
-                    @click="retry(message)"
-                  >重试</button>
-                </div>
-              </div>
+              <ChatMessageList
+                :messages="messages"
+                :last-question="lastQuestion"
+                @feedback="submitFeedback"
+                @retry="retry"
+                @open-article="openArticle"
+              />
             </div>
             <div v-if="error" class="error-banner">{{ error }}</div>
             <div class="composer">
@@ -1364,7 +955,9 @@ onBeforeUnmount(() => {
                   class="btn primary"
                   :disabled="!questionInput.trim()"
                   @click="send()"
-                >发送</button>
+                >
+                  发送
+                </button>
               </div>
             </div>
             <div class="composer-foot">
@@ -1378,21 +971,47 @@ onBeforeUnmount(() => {
           <div class="save-pane">
             <p class="save-title">{{ saveTitle }}</p>
             <p class="save-meta">{{ saveMeta }}</p>
-            <button
-              class="btn primary"
-              :disabled="saveState === 'saving'"
-              @click="savePage"
-            >{{ saveState === 'saving' ? '收藏中…' : '收藏并索引当前页' }}</button>
+            <button class="btn primary" :disabled="saveState === 'saving'" @click="savePage">
+              {{ saveState === 'saving' ? '收藏中…' : '收藏并索引当前页' }}
+            </button>
             <p v-if="saveResult" class="save-result" :class="saveState">{{ saveResult }}</p>
             <p class="hint">收藏后会抓取正文、切片并建立索引，成为资料库的一部分。</p>
           </div>
         </template>
       </template>
 
-      <div class="resize-handle nw" title="拖动调整窗口大小" @pointerdown="startResize($event, 'nw')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
-      <div class="resize-handle ne" title="拖动调整窗口大小" @pointerdown="startResize($event, 'ne')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
-      <div class="resize-handle sw" title="拖动调整窗口大小" @pointerdown="startResize($event, 'sw')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
-      <div class="resize-handle se" title="拖动调整窗口大小" @pointerdown="startResize($event, 'se')" @pointermove="onResizeMove" @pointerup="endResize" @pointercancel="endResize" />
+      <div
+        class="resize-handle nw"
+        title="拖动调整窗口大小"
+        @pointerdown="startResize($event, 'nw')"
+        @pointermove="onResizeMove"
+        @pointerup="endResize"
+        @pointercancel="endResize"
+      />
+      <div
+        class="resize-handle ne"
+        title="拖动调整窗口大小"
+        @pointerdown="startResize($event, 'ne')"
+        @pointermove="onResizeMove"
+        @pointerup="endResize"
+        @pointercancel="endResize"
+      />
+      <div
+        class="resize-handle sw"
+        title="拖动调整窗口大小"
+        @pointerdown="startResize($event, 'sw')"
+        @pointermove="onResizeMove"
+        @pointerup="endResize"
+        @pointercancel="endResize"
+      />
+      <div
+        class="resize-handle se"
+        title="拖动调整窗口大小"
+        @pointerdown="startResize($event, 'se')"
+        @pointermove="onResizeMove"
+        @pointerup="endResize"
+        @pointercancel="endResize"
+      />
     </div>
 
     <button

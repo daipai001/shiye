@@ -46,7 +46,7 @@ function params() {
     source: source.value || undefined,
     scene: scene.value || undefined,
     status: status.value || undefined,
-    userId: userId.value.trim() || undefined,
+    userId: userId.value.trim() || undefined
   }
 }
 
@@ -54,7 +54,7 @@ async function load() {
   loading.value = true
   try {
     const response = await api.get<ApiResult<AdminUsageResponse>>('/usage', {
-      params: params(),
+      params: params()
     })
     data.value = response.data.data
   } catch {
@@ -73,7 +73,7 @@ async function exportCsv() {
   try {
     const response = await api.get('/usage/export', {
       params: params(),
-      responseType: 'blob',
+      responseType: 'blob'
     })
     const url = URL.createObjectURL(response.data as Blob)
     const link = document.createElement('a')
@@ -105,28 +105,61 @@ onMounted(load)
     </div>
 
     <div class="summary-grid">
-      <div class="summary-card"><b>{{ (data?.summary.calls || 0).toLocaleString() }}</b><span>调用次数</span></div>
-      <div class="summary-card"><b>{{ (data?.summary.tokens || 0).toLocaleString() }}</b><span>总 tokens</span></div>
-      <div class="summary-card"><b>{{ formatCost(data?.summary.cost) }}</b><span>总成本</span></div>
-      <div class="summary-card"><b>{{ formatPercent(data?.summary.errorRate) }}</b><span>错误率</span></div>
+      <div class="summary-card">
+        <b>{{ (data?.summary.calls || 0).toLocaleString() }}</b><span>调用次数</span>
+      </div>
+      <div class="summary-card">
+        <b>{{ (data?.summary.tokens || 0).toLocaleString() }}</b><span>总 tokens</span>
+      </div>
+      <div class="summary-card">
+        <b>{{ formatCost(data?.summary.cost) }}</b><span>总成本</span>
+      </div>
+      <div class="summary-card">
+        <b>{{ formatPercent(data?.summary.errorRate) }}</b><span>错误率</span>
+      </div>
     </div>
 
     <div class="toolbar">
-      <el-input v-model="userId" placeholder="用户 ID" clearable class="short" @keyup.enter="applyFilter" @clear="applyFilter" />
-      <el-select v-model="source" placeholder="全部来源" clearable class="short" @change="applyFilter">
+      <el-input
+        v-model="userId"
+        placeholder="用户 ID"
+        clearable
+        class="short"
+        @keyup.enter="applyFilter"
+        @clear="applyFilter"
+      />
+      <el-select
+        v-model="source"
+        placeholder="全部来源"
+        clearable
+        class="short"
+        @change="applyFilter"
+      >
         <el-option label="网页" value="WEB" />
         <el-option label="插件" value="EXTENSION" />
         <el-option label="管理后台" value="ADMIN" />
         <el-option label="API" value="API" />
       </el-select>
-      <el-select v-model="scene" placeholder="全部场景" clearable class="short" @change="applyFilter">
+      <el-select
+        v-model="scene"
+        placeholder="全部场景"
+        clearable
+        class="short"
+        @change="applyFilter"
+      >
         <el-option label="问答" value="CHAT" />
         <el-option label="向量化" value="EMBEDDING" />
         <el-option label="摘要" value="SUMMARY" />
         <el-option label="重排" value="RERANK" />
         <el-option label="评测" value="EVAL" />
       </el-select>
-      <el-select v-model="status" placeholder="全部状态" clearable class="short" @change="applyFilter">
+      <el-select
+        v-model="status"
+        placeholder="全部状态"
+        clearable
+        class="short"
+        @change="applyFilter"
+      >
         <el-option label="成功" value="SUCCESS" />
         <el-option label="失败" value="FAILED" />
         <el-option label="中断" value="ABORTED" />
@@ -163,7 +196,7 @@ onMounted(load)
           <div class="eyebrow">AI USAGE</div>
           <h2>调用明细</h2>
         </div>
-        <span class="hint" v-if="data">共 {{ data.total }} 条</span>
+        <span v-if="data" class="hint">共 {{ data.total }} 条</span>
       </div>
 
       <div v-if="!data?.items?.length" class="empty">没有匹配的调用记录。</div>
@@ -186,7 +219,9 @@ onMounted(load)
           <span>{{ item.totalTokens.toLocaleString() }}</span>
           <span>{{ formatCost(item.cost) }}</span>
           <span>{{ item.latencyMs ? `${item.latencyMs} ms` : '-' }}</span>
-          <span><i class="status" :class="item.status.toLowerCase()">{{ item.status }}</i></span>
+          <span
+            ><i class="status" :class="item.status.toLowerCase()">{{ item.status }}</i></span
+          >
         </div>
       </div>
 

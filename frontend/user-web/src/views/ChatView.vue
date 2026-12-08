@@ -15,7 +15,7 @@ import type {
   Quota,
   Tag,
   TeamFolderOption,
-  TeamTagOption,
+  TeamTagOption
 } from '../api/types'
 
 const teamStore = useTeamStore()
@@ -30,7 +30,9 @@ const quota = ref<Quota | null>(null)
 const messagesBox = ref<HTMLElement | null>(null)
 let abortController: AbortController | null = null
 const activeRequestId = ref<string | null>(null)
-const scopeType = ref<'ALL' | 'ARTICLE' | 'FOLDER' | 'TAG' | 'GENERAL' | 'TEAM' | 'TEAM_TAG' | 'TEAM_FOLDER'>('ALL')
+const scopeType = ref<
+  'ALL' | 'ARTICLE' | 'FOLDER' | 'TAG' | 'GENERAL' | 'TEAM' | 'TEAM_TAG' | 'TEAM_FOLDER'
+>('ALL')
 const scopeId = ref('')
 const folders = ref<BookmarkFolder[]>([])
 const tags = ref<Tag[]>([])
@@ -71,7 +73,7 @@ async function loadConversations() {
   loadingConversations.value = true
   try {
     const { data } = await api.get<ApiResult<PageResult<Conversation>>>(
-      '/conversations?page=1&pageSize=30',
+      '/conversations?page=1&pageSize=30'
     )
     conversations.value = data.data.items
   } catch {
@@ -87,7 +89,7 @@ async function loadScopes() {
       api.get<ApiResult<{ items: BookmarkFolder[] }>>('/bookmark-folders'),
       api.get<ApiResult<{ items: Tag[] }>>('/tags'),
       api.get<ApiResult<{ tags: TeamTagOption[]; folders: TeamFolderOption[] }>>('/teams/taxonomy'),
-      teamStore.load(),
+      teamStore.load()
     ])
     folders.value = folderResponse.data.data.items
     tags.value = tagResponse.data.data.items
@@ -110,8 +112,8 @@ async function searchArticles(query: string) {
         page: 1,
         pageSize: 50,
         status: 'READY',
-        q: query.trim() || undefined,
-      },
+        q: query.trim() || undefined
+      }
     })
     articles.value = data.data.items
   } catch {
@@ -138,8 +140,16 @@ async function selectConversation(conversation: Conversation) {
   currentId.value = conversation.id
   const type = conversation.scopeType as
     'ALL' | 'ARTICLE' | 'FOLDER' | 'TAG' | 'GENERAL' | 'TEAM' | 'TEAM_TAG' | 'TEAM_FOLDER'
-  scopeType.value = ['ALL', 'ARTICLE', 'FOLDER', 'TAG', 'GENERAL', 'TEAM',
-    'TEAM_TAG', 'TEAM_FOLDER'].includes(type)
+  scopeType.value = [
+    'ALL',
+    'ARTICLE',
+    'FOLDER',
+    'TAG',
+    'GENERAL',
+    'TEAM',
+    'TEAM_TAG',
+    'TEAM_FOLDER'
+  ].includes(type)
     ? type
     : 'ALL'
   scopeId.value = conversation.scopeId || ''
@@ -150,7 +160,7 @@ async function selectConversation(conversation: Conversation) {
   try {
     const { data } = await api.get<ApiResult<PageResult<ChatMessage>>>(
       `/conversations/${conversation.id}/messages`,
-      { params: { page: 1, pageSize: 100, order: 'asc' } },
+      { params: { page: 1, pageSize: 100, order: 'asc' } }
     )
     messages.value = data.data.items
     await scrollToBottom()
@@ -181,7 +191,7 @@ async function deleteConversation(conversation: Conversation) {
     await ElMessageBox.confirm(`删除会话「${conversation.title}」？`, '删除会话', {
       confirmButtonText: '删除',
       cancelButtonText: '取消',
-      type: 'warning',
+      type: 'warning'
     })
   } catch {
     return
@@ -230,7 +240,7 @@ async function send() {
     status: 'SUCCESS',
     promptTokens: 0,
     completionTokens: 0,
-    citations: [],
+    citations: []
   }
   messages.value.push(userMessage, {
     id: `local-assistant-${Date.now()}`,
@@ -240,7 +250,7 @@ async function send() {
     promptTokens: 0,
     completionTokens: 0,
     citations: [],
-    streaming: true,
+    streaming: true
   })
   const assistant = messages.value[messages.value.length - 1]
   streaming.value = true
@@ -252,9 +262,9 @@ async function send() {
       conversationId: currentId.value,
       scope: {
         type: scopeType.value,
-        id: scopeType.value === 'ALL' || scopeType.value === 'GENERAL' ? null : scopeId.value,
+        id: scopeType.value === 'ALL' || scopeType.value === 'GENERAL' ? null : scopeId.value
       },
-      question,
+      question
     },
     {
       onMeta: (meta) => {
@@ -276,10 +286,7 @@ async function send() {
         assistant.completionTokens = usage.completionTokens
         if (quota.value) {
           quota.value.tokensUsed += usage.totalTokens
-          quota.value.tokenRemaining = Math.max(
-            0,
-            quota.value.tokenQuota - quota.value.tokensUsed,
-          )
+          quota.value.tokenRemaining = Math.max(0, quota.value.tokenQuota - quota.value.tokensUsed)
           quota.value.costUsed += usage.cost
           quota.value.costRemaining = Math.max(0, quota.value.costQuota - quota.value.costUsed)
         }
@@ -296,9 +303,9 @@ async function send() {
           assistant.content += `\n\n[回答中断：${error.message}]`
         }
         ElMessage.error(error.message || '回答失败')
-      },
+      }
     },
-    abortController.signal,
+    abortController.signal
   )
 
   assistant.streaming = false
@@ -387,7 +394,10 @@ onBeforeUnmount(() => {
           <div v-if="quota" class="quota">
             <div class="quota-line">
               <span>Tokens</span>
-              <b>{{ quota.tokensUsed.toLocaleString() }} / {{ quota.tokenQuota.toLocaleString() }}</b>
+              <b
+                >{{ quota.tokensUsed.toLocaleString() }} /
+                {{ quota.tokenQuota.toLocaleString() }}</b
+              >
             </div>
             <div class="quota-bar"><i :style="{ width: `${tokenPercent}%` }" /></div>
             <div class="quota-line">
@@ -460,12 +470,7 @@ onBeforeUnmount(() => {
             style="width: 180px"
             :disabled="streaming"
           >
-            <el-option
-              v-for="tag in tags"
-              :key="tag.id"
-              :label="tag.name"
-              :value="tag.id"
-            />
+            <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="tag.id" />
           </el-select>
           <el-select
             v-if="scopeType === 'TEAM'"
@@ -523,10 +528,16 @@ onBeforeUnmount(() => {
             <div class="empty-title">问点什么？</div>
             <p>回答只基于你资料库里的内容，并尽量给出引用。没有命中时会明确告诉你。</p>
             <div class="suggestions">
-              <button type="button" @click="applySuggestion('我收藏的资料里，RAG 切片一般建议多大？')">
+              <button
+                type="button"
+                @click="applySuggestion('我收藏的资料里，RAG 切片一般建议多大？')"
+              >
                 RAG 切片一般建议多大？
               </button>
-              <button type="button" @click="applySuggestion('帮我总结一下收藏里关于中文长文档切片的内容。')">
+              <button
+                type="button"
+                @click="applySuggestion('帮我总结一下收藏里关于中文长文档切片的内容。')"
+              >
                 总结中文长文档的切片建议
               </button>
               <button type="button" @click="applySuggestion('资料库里有哪些关于向量检索的内容？')">
@@ -551,7 +562,11 @@ onBeforeUnmount(() => {
                 v-if="message.citations.length && !message.content.includes('没有找到相关内容')"
                 class="citations"
               >
-                <div v-for="citation in message.citations" :key="`${message.id}-${citation.rank}`" class="citation-card">
+                <div
+                  v-for="citation in message.citations"
+                  :key="`${message.id}-${citation.rank}`"
+                  class="citation-card"
+                >
                   <div class="citation-head">
                     <span class="citation-rank">[{{ citation.rank }}]</span>
                     <span class="citation-title">{{ citation.title || '未命名资料' }}</span>
@@ -565,7 +580,12 @@ onBeforeUnmount(() => {
               </div>
 
               <div
-                v-if="message.role === 'ASSISTANT' && !message.streaming && message.content && !message.id.startsWith('local-')"
+                v-if="
+                  message.role === 'ASSISTANT' &&
+                  !message.streaming &&
+                  message.content &&
+                  !message.id.startsWith('local-')
+                "
                 class="feedback"
               >
                 <button
@@ -599,18 +619,20 @@ onBeforeUnmount(() => {
             :disabled="streaming"
             @keydown.enter.exact.prevent="send"
           />
-          <button
-            v-if="streaming"
-            type="button"
-            class="stop-button"
-            @click="stopStreaming"
-          >
+          <button v-if="streaming" type="button" class="stop-button" @click="stopStreaming">
             停止
           </button>
-          <button type="button" class="send-button" :disabled="streaming || !draft.trim()" @click="send">
+          <button
+            type="button"
+            class="send-button"
+            :disabled="streaming || !draft.trim()"
+            @click="send"
+          >
             {{ streaming ? '回答中…' : '发送' }}
           </button>
-          <p class="composer-hint">回答仅基于你选择的资料/团队范围，不保证覆盖所有内容；引用可回资料库查看原文。</p>
+          <p class="composer-hint">
+            回答仅基于你选择的资料/团队范围，不保证覆盖所有内容；引用可回资料库查看原文。
+          </p>
         </footer>
       </section>
     </div>
@@ -863,7 +885,9 @@ onBeforeUnmount(() => {
   animation: blink 0.9s steps(2, start) infinite;
 }
 @keyframes blink {
-  to { visibility: hidden; }
+  to {
+    visibility: hidden;
+  }
 }
 .citations {
   display: grid;

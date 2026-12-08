@@ -1,13 +1,14 @@
 import { browser } from 'wxt/browser';
+import { ApiError } from './api-error';
+import { parseApiResponse } from './api-response';
+import { proxyFetchWith, type ProxyApiResponse, type SendProxyMessage } from './proxy-transport';
 import { setAuth } from './storage';
 import type {
-  ApiResult,
   BookmarkFolder,
   ChatDone,
   ChatMessage,
   ChatMeta,
   ChatRequest,
-  ChatScope,
   ChatUsage,
   Citation,
   Conversation,
@@ -25,80 +26,15 @@ import type {
   UserSummary,
 } from './types';
 
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-    public readonly code?: number,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
-
-function headerRecord(headers?: HeadersInit): Record<string, string> {
-  const record: Record<string, string> = {};
-  new Headers(headers).forEach((value, key) => {
-    record[key] = value;
-  });
-  return record;
-}
-
-interface ProxyApiResponse {
-  ok: boolean;
-  status: number;
-  text?: string;
-  message?: string;
-  code?: number;
-}
+const sendProxyMessage: SendProxyMessage = (message) =>
+  browser.runtime.sendMessage(message) as Promise<ProxyApiResponse | undefined>;
 
 async function proxyFetch(path: string, options: RequestInit): Promise<Response> {
-  const result = (await browser.runtime.sendMessage({
-    type: 'SHIYE_API_REQUEST',
-    path,
-    method: options.method || 'GET',
-    headers: headerRecord(options.headers),
-    body: typeof options.body === 'string' ? options.body : null,
-  })) as ProxyApiResponse | undefined;
-  if (!result) {
-    throw new ApiError('扩展后台没有响应，请重新加载插件', 0);
-  }
-  if (!result.ok) {
-    throw new ApiError(
-      result.message || '请求失败',
-      result.status || 0,
-      result.code,
-    );
-  }
-  return new Response(result.text || '', {
-    status: result.status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
-export async function parseApiResponse<T>(response: Response): Promise<T> {
-  const text = await response.text();
-  let payload: ApiResult<T> | null = null;
-  try {
-    payload = text ? (JSON.parse(text) as ApiResult<T>) : null;
-  } catch {
-    payload = null;
-  }
-  if (!response.ok || !payload || payload.code !== 0) {
-    throw new ApiError(
-      payload?.message || `请求失败（${response.status}）`,
-      response.status,
-      payload?.code,
-    );
-  }
-  return payload.data;
+  return proxyFetchWith(sendProxyMessage, path, options);
 }
 
 /** UI/content requests always go through the background proxy. */
-export async function request<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await proxyFetch(path, options);
   return parseApiResponse<T>(response);
 }
@@ -142,22 +78,15 @@ export async function getPluginSettings(): Promise<PluginSettings> {
   return request<PluginSettings>('/users/me/plugin-settings');
 }
 
-export async function updatePluginSettings(
-  patch: PluginSettings,
-): Promise<PluginSettings> {
+export async function updatePluginSettings(patch: PluginSettings): Promise<PluginSettings> {
   return request<PluginSettings>('/users/me/plugin-settings', {
     method: 'PUT',
     body: JSON.stringify(patch),
   });
 }
 
-export async function getConversations(
-  page = 1,
-  pageSize = 20,
-): Promise<PageResult<Conversation>> {
-  return request<PageResult<Conversation>>(
-    `/conversations?page=${page}&pageSize=${pageSize}`,
-  );
+export async function getConversations(page = 1, pageSize = 20): Promise<PageResult<Conversation>> {
+  return request<PageResult<Conversation>>(`/conversations?page=${page}&pageSize=${pageSize}`);
 }
 
 export async function getMessages(
@@ -190,10 +119,7 @@ export async function cancelChat(requestId: string): Promise<void> {
   });
 }
 
-export async function sendFeedback(
-  messageId: string,
-  rating: 'UP' | 'DOWN',
-): Promise<void> {
+export async function sendFeedback(messageId: string, rating: 'UP' | 'DOWN'): Promise<void> {
   await request<null>(`/messages/${messageId}/feedback`, {
     method: 'POST',
     body: JSON.stringify({ rating }),
@@ -385,13 +311,15 @@ function streamChatViaBackground(
           message.code === undefined ? undefined : String(message.code),
         );
       } else if (message.type === 'error') {
-        finish(() => reject(
-          new ApiError(
-            message.message || '请求失败',
-            message.status || 0,
-            typeof message.code === 'number' ? message.code : undefined,
+        finish(() =>
+          reject(
+            new ApiError(
+              message.message || '请求失败',
+              message.status || 0,
+              typeof message.code === 'number' ? message.code : undefined,
+            ),
           ),
-        ));
+        );
       } else if (message.type === 'end') {
         finish(resolve);
       }

@@ -28,7 +28,7 @@ async function submit() {
   try {
     const { data } = await api.post<ApiResult<AdminTokenResponse>>('/auth/login', {
       email: email.value.trim(),
-      password: password.value,
+      password: password.value
     })
     auth.setSession(data.data)
     ElMessage.success('管理员登录成功')
@@ -102,7 +102,8 @@ async function submit() {
         </form>
 
         <p class="note">
-          管理端 API 位于 <b>18081</b>，与用户端 <b>18080</b> 分离部署。管理员令牌不能访问用户端接口，反之亦然。
+          管理端 API 位于 <b>18081</b>，与用户端
+          <b>18080</b> 分离部署。管理员令牌不能访问用户端接口，反之亦然。
         </p>
 
         <p class="terms">首次登录后请立即修改初始密码 · 管理操作会写入审计日志</p>
@@ -277,7 +278,9 @@ async function submit() {
   background: #fff;
   outline: none;
   font-family: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .field input::placeholder {
   color: var(--faint);

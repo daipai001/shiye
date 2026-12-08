@@ -7,7 +7,7 @@
   inset: 0;
   z-index: 2147483647;
   pointer-events: none;
-  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
   color: #1c1c1a;
   font-size: 13px;
   line-height: 1.6;
@@ -24,8 +24,7 @@
   height: 54px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background:
-    radial-gradient(circle at 32% 24%, #4b4b45 0%, #272724 42%, #151513 100%);
+  background: radial-gradient(circle at 32% 24%, #4b4b45 0%, #272724 42%, #151513 100%);
   color: #fff;
   display: grid;
   place-items: center;
@@ -35,11 +34,13 @@
   box-shadow:
     0 14px 32px rgba(28, 28, 26, 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: box-shadow 0.15s, transform 0.15s;
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 
 .ball::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 4px;
   border-radius: 50%;
@@ -110,7 +111,9 @@
   opacity: 0;
   pointer-events: none;
   box-shadow: 0 6px 16px rgba(28, 28, 26, 0.18);
-  transition: opacity 0.15s, transform 0.15s;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
   z-index: 3;
 }
 
@@ -768,7 +771,7 @@
 }
 
 .resize-handle::before {
-  content: "";
+  content: '';
   position: absolute;
   width: 7px;
   height: 7px;

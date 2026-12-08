@@ -20,7 +20,9 @@ const quotaTeam = ref<AdminTeam | null>(null)
 const tokenQuota = ref(0)
 const costQuota = ref(0)
 
-const quotaTitle = computed(() => (quotaTeam.value ? `调整 ${quotaTeam.value.name} 的配额` : '调整团队配额'))
+const quotaTitle = computed(() =>
+  quotaTeam.value ? `调整 ${quotaTeam.value.name} 的配额` : '调整团队配额'
+)
 
 function tokenPercent(team: AdminTeam) {
   if (!team.monthlyTokenQuota) return 0
@@ -44,8 +46,8 @@ async function load() {
         page: page.value,
         pageSize,
         q: q.value.trim() || undefined,
-        status: statusFilter.value || undefined,
-      },
+        status: statusFilter.value || undefined
+      }
     })
     teams.value = data.data.items
     total.value = data.data.total
@@ -77,7 +79,7 @@ async function saveQuota() {
   try {
     await api.put(`/teams/${quotaTeam.value.id}/quota`, {
       monthlyTokenQuota: tokenQuota.value,
-      monthlyCostQuota: costQuota.value,
+      monthlyCostQuota: costQuota.value
     })
     ElMessage.success('团队配额已更新')
     quotaDialog.value = false
@@ -109,7 +111,13 @@ onMounted(load)
         @keyup.enter="applyFilter"
         @clear="applyFilter"
       />
-      <el-select v-model="statusFilter" placeholder="全部状态" clearable class="select" @change="applyFilter">
+      <el-select
+        v-model="statusFilter"
+        placeholder="全部状态"
+        clearable
+        class="select"
+        @change="applyFilter"
+      >
         <el-option label="启用" value="ACTIVE" />
         <el-option label="禁用" value="DISABLED" />
       </el-select>
@@ -136,7 +144,10 @@ onMounted(load)
         <span class="owner">{{ team.ownerEmail || team.ownerUserId }}</span>
         <span>{{ team.memberCount }}</span>
         <div class="usage-cell">
-          <span>{{ team.tokensUsed.toLocaleString() }} / {{ team.monthlyTokenQuota.toLocaleString() }}</span>
+          <span
+            >{{ team.tokensUsed.toLocaleString() }} /
+            {{ team.monthlyTokenQuota.toLocaleString() }}</span
+          >
           <div class="bar"><i :style="{ width: `${tokenPercent(team)}%` }" /></div>
         </div>
         <div class="usage-cell">
@@ -169,7 +180,13 @@ onMounted(load)
       </div>
       <div class="dialog-field">
         <span>月度成本配额（¥）</span>
-        <el-input-number v-model="costQuota" :min="0" :step="1" :precision="4" style="width: 100%" />
+        <el-input-number
+          v-model="costQuota"
+          :min="0"
+          :step="1"
+          :precision="4"
+          style="width: 100%"
+        />
       </div>
       <p class="dialog-hint">团队问答同时受个人配额和团队配额限制；修改只影响后续检查。</p>
       <template #footer>

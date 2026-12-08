@@ -1,18 +1,12 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import {
-  clearSession,
-  getAccessToken,
-  getRefreshToken,
-  saveAdmin,
-  saveTokens,
-} from './authStorage'
+import { clearSession, getAccessToken, getRefreshToken, saveAdmin, saveTokens } from './authStorage'
 import type { AdminTokenResponse, ApiResult } from './types'
 
 const baseURL = import.meta.env.VITE_ADMIN_API_BASE_URL || 'http://localhost:18081/admin/api/v1'
 
 const api = axios.create({
   baseURL,
-  timeout: 20000,
+  timeout: 20000
 })
 
 const authPaths = ['/auth/login', '/auth/refresh']
@@ -31,7 +25,7 @@ async function requestNewAccessToken(): Promise<string> {
   const { data } = await axios.post<ApiResult<AdminTokenResponse>>(
     `${baseURL}/auth/refresh`,
     { refreshToken },
-    { timeout: 20000, headers: { 'X-Client': 'admin' } },
+    { timeout: 20000, headers: { 'X-Client': 'admin' } }
   )
   saveTokens(data.data.accessToken, data.data.refreshToken)
   saveAdmin(data.data.admin)
@@ -74,7 +68,7 @@ api.interceptors.response.use(
       }
       return Promise.reject(error)
     }
-  },
+  }
 )
 
 export default api

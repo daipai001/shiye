@@ -1,12 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import {
-  clearSession,
-  getAccessToken,
-  loadUser,
-  saveSession,
-  saveUser,
-} from '../api/authStorage'
+import { clearSession, getAccessToken, loadUser, saveSession, saveUser } from '../api/authStorage'
 import type { TokenResponse, UserSummary } from '../api/types'
 
 export const useAuthStore = defineStore('auth', () => {

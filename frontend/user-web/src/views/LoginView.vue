@@ -38,7 +38,10 @@ function validate(): string | null {
   if (password.value.length > 72) {
     return '密码最多 72 位'
   }
-  if (mode.value === 'register' && (!/[A-Za-z]/.test(password.value) || !/\d/.test(password.value))) {
+  if (
+    mode.value === 'register' &&
+    (!/[A-Za-z]/.test(password.value) || !/\d/.test(password.value))
+  ) {
     return '密码需同时包含字母和数字'
   }
   if (mode.value === 'register') {
@@ -91,7 +94,7 @@ async function submit() {
             email: email.value.trim(),
             password: password.value,
             displayName: displayName.value.trim() || undefined,
-            invitationCode: invitationCode.value.trim() || undefined,
+            invitationCode: invitationCode.value.trim() || undefined
           }
     const { data } = await api.post<ApiResult<TokenResponse>>(endpoint, payload)
     auth.setSession(data.data)
@@ -168,10 +171,14 @@ async function submit() {
           </div>
         </div>
 
-        <div class="card-eyebrow">{{ mode === 'login' ? 'WELCOME BACK' : 'CREATE YOUR LIBRARY' }}</div>
+        <div class="card-eyebrow">
+          {{ mode === 'login' ? 'WELCOME BACK' : 'CREATE YOUR LIBRARY' }}
+        </div>
         <h2>{{ mode === 'login' ? '登录拾页' : '创建你的知识库' }}</h2>
         <p class="card-sub">
-          {{ mode === 'login' ? '登录后继续管理你的资料库' : '注册后即可使用插件悬浮球和资料库问答' }}
+          {{
+            mode === 'login' ? '登录后继续管理你的资料库' : '注册后即可使用插件悬浮球和资料库问答'
+          }}
         </p>
 
         <div class="auth-tabs" :class="{ register: mode === 'register' }">
@@ -179,7 +186,11 @@ async function submit() {
           <button type="button" :class="{ active: mode === 'login' }" @click="switchMode('login')">
             登录
           </button>
-          <button type="button" :class="{ active: mode === 'register' }" @click="switchMode('register')">
+          <button
+            type="button"
+            :class="{ active: mode === 'register' }"
+            @click="switchMode('register')"
+          >
             注册
           </button>
         </div>
@@ -189,7 +200,12 @@ async function submit() {
             <span>昵称</span>
             <div class="input-wrap">
               <i aria-hidden="true">☺</i>
-              <input v-model="displayName" type="text" maxlength="64" placeholder="怎么称呼你（可留空）" />
+              <input
+                v-model="displayName"
+                type="text"
+                maxlength="64"
+                placeholder="怎么称呼你（可留空）"
+              />
             </div>
           </label>
 
@@ -197,7 +213,12 @@ async function submit() {
             <span>邮箱</span>
             <div class="input-wrap">
               <i aria-hidden="true">@</i>
-              <input v-model="email" type="email" autocomplete="email" placeholder="you@example.com" />
+              <input
+                v-model="email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+              />
             </div>
           </label>
 
@@ -231,7 +252,12 @@ async function submit() {
             <span>邀请码</span>
             <div class="input-wrap">
               <i aria-hidden="true">#</i>
-              <input v-model="invitationCode" type="text" maxlength="64" placeholder="当前内测必填，请向管理员获取" />
+              <input
+                v-model="invitationCode"
+                type="text"
+                maxlength="64"
+                placeholder="当前内测必填，请向管理员获取"
+              />
             </div>
           </label>
 
@@ -263,10 +289,17 @@ async function submit() {
 
     <el-dialog v-model="forgotOpen" title="找回密码" width="380px">
       <p class="forgot-hint">输入注册邮箱，我们会发送重置链接。未配置 SMTP 时不会实际发送邮件。</p>
-      <el-input v-model="forgotEmail" type="email" placeholder="you@example.com" @keyup.enter="sendPasswordReset" />
+      <el-input
+        v-model="forgotEmail"
+        type="email"
+        placeholder="you@example.com"
+        @keyup.enter="sendPasswordReset"
+      />
       <template #footer>
         <el-button @click="forgotOpen = false">取消</el-button>
-        <el-button type="primary" :loading="sendingReset" @click="sendPasswordReset">发送重置邮件</el-button>
+        <el-button type="primary" :loading="sendingReset" @click="sendPasswordReset"
+          >发送重置邮件</el-button
+        >
       </template>
     </el-dialog>
   </div>
@@ -335,7 +368,12 @@ async function submit() {
   height: 140px;
   left: 6%;
   bottom: 12%;
-  background: radial-gradient(circle at 40% 40%, #fff, rgba(45, 148, 126, 0.16) 50%, transparent 72%);
+  background: radial-gradient(
+    circle at 40% 40%,
+    #fff,
+    rgba(45, 148, 126, 0.16) 50%,
+    transparent 72%
+  );
   animation: floatOrb 11s ease-in-out infinite reverse;
 }
 .brand-top,
@@ -451,12 +489,20 @@ async function submit() {
   gap: 9px;
   color: var(--muted);
   font-size: 11px;
-  transition: transform 0.25s ease, color 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    color 0.25s ease;
   animation: fadeUp 0.6s both;
 }
-.brand-points li:nth-child(1) { animation-delay: 0.25s; }
-.brand-points li:nth-child(2) { animation-delay: 0.33s; }
-.brand-points li:nth-child(3) { animation-delay: 0.41s; }
+.brand-points li:nth-child(1) {
+  animation-delay: 0.25s;
+}
+.brand-points li:nth-child(2) {
+  animation-delay: 0.33s;
+}
+.brand-points li:nth-child(3) {
+  animation-delay: 0.41s;
+}
 .brand-points li:hover {
   transform: translateX(4px);
   color: var(--ink);
@@ -485,7 +531,9 @@ async function submit() {
   border-radius: 12px;
   box-shadow: 0 18px 45px rgba(28, 28, 26, 0.08);
   backdrop-filter: blur(10px);
-  animation: previewIn 0.8s 0.22s both, previewFloat 7s 1s ease-in-out infinite;
+  animation:
+    previewIn 0.8s 0.22s both,
+    previewFloat 7s 1s ease-in-out infinite;
 }
 .preview-glow {
   position: absolute;
@@ -715,7 +763,10 @@ async function submit() {
   border: 1px solid var(--line);
   border-radius: 9px;
   background: #fff;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 .input-wrap i {
   width: 38px;
@@ -783,7 +834,10 @@ async function submit() {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
 }
 .submit i {
   font-style: normal;
@@ -793,7 +847,12 @@ async function submit() {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.16) 48%, transparent 66%);
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.16) 48%,
+    transparent 66%
+  );
   transform: translateX(-120%);
   transition: transform 0.55s ease;
 }
@@ -841,56 +900,133 @@ async function submit() {
 }
 
 @keyframes auroraDrift {
-  0% { transform: translate3d(-2%, -1%, 0) scale(1); }
-  100% { transform: translate3d(2%, 2%, 0) scale(1.05); }
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(2%, 2%, 0) scale(1.05);
+  }
 }
 @keyframes gridDrift {
-  0% { background-position: 0 0, 0 0; }
-  100% { background-position: 42px 42px, 42px 42px; }
+  0% {
+    background-position:
+      0 0,
+      0 0;
+  }
+  100% {
+    background-position:
+      42px 42px,
+      42px 42px;
+  }
 }
 @keyframes floatOrb {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(10px, -14px) scale(1.04); }
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(10px, -14px) scale(1.04);
+  }
 }
 @keyframes softPulse {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 0.9; transform: scale(1.04); }
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
 }
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes previewIn {
-  from { opacity: 0; transform: translateY(16px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes previewFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
 }
 @keyframes ballFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }
 @keyframes pulseRing {
-  0% { opacity: 0.55; transform: scale(0.82); }
-  70%, 100% { opacity: 0; transform: scale(1.35); }
+  0% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
 }
 @keyframes msgIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes cardIn {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes formIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes underlineIn {
-  from { transform: scaleX(0); opacity: 0; }
-  to { transform: scaleX(1); opacity: 1; }
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
 }
 
 @media (max-width: 1100px) {

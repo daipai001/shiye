@@ -47,14 +47,30 @@ onMounted(load)
     </div>
 
     <div class="metric-grid">
-      <div class="metric"><b>{{ overview?.users ?? '-' }}</b><span>注册用户</span></div>
-      <div class="metric"><b>{{ overview?.articles ?? '-' }}</b><span>资料总数</span></div>
-      <div class="metric"><b>{{ overview?.chunks ?? '-' }}</b><span>切片总数</span></div>
-      <div class="metric"><b>{{ overview?.todayCalls ?? '-' }}</b><span>今日调用</span></div>
-      <div class="metric"><b>{{ (overview?.todayTokens ?? 0).toLocaleString() }}</b><span>今日 tokens</span></div>
-      <div class="metric"><b>{{ formatCost(overview?.todayCost) }}</b><span>今日成本</span></div>
-      <div class="metric"><b>{{ errorPercent(overview?.errorRate ?? 0) }}</b><span>今日错误率</span></div>
-      <div class="metric"><b>{{ overview?.p95LatencyMs ?? 0 }} ms</b><span>今日 P95 延迟</span></div>
+      <div class="metric">
+        <b>{{ overview?.users ?? '-' }}</b><span>注册用户</span>
+      </div>
+      <div class="metric">
+        <b>{{ overview?.articles ?? '-' }}</b><span>资料总数</span>
+      </div>
+      <div class="metric">
+        <b>{{ overview?.chunks ?? '-' }}</b><span>切片总数</span>
+      </div>
+      <div class="metric">
+        <b>{{ overview?.todayCalls ?? '-' }}</b><span>今日调用</span>
+      </div>
+      <div class="metric">
+        <b>{{ (overview?.todayTokens ?? 0).toLocaleString() }}</b><span>今日 tokens</span>
+      </div>
+      <div class="metric">
+        <b>{{ formatCost(overview?.todayCost) }}</b><span>今日成本</span>
+      </div>
+      <div class="metric">
+        <b>{{ errorPercent(overview?.errorRate ?? 0) }}</b><span>今日错误率</span>
+      </div>
+      <div class="metric">
+        <b>{{ overview?.p95LatencyMs ?? 0 }} ms</b><span>今日 P95 延迟</span>
+      </div>
     </div>
 
     <div class="overview-grid">
@@ -70,7 +86,10 @@ onMounted(load)
           <div v-for="point in overview?.trends || []" :key="point.date" class="trend-col">
             <div class="trend-value">{{ point.calls }}</div>
             <div class="trend-bar-wrap">
-              <div class="trend-bar" :style="{ height: `${Math.max(4, (point.calls / maxCalls) * 100)}%` }" />
+              <div
+                class="trend-bar"
+                :style="{ height: `${Math.max(4, (point.calls / maxCalls) * 100)}%` }"
+              />
             </div>
             <div class="trend-date">{{ point.date.slice(5) }}</div>
           </div>
@@ -107,10 +126,17 @@ onMounted(load)
       </div>
       <div v-if="!overview?.recentFailures?.length" class="empty">没有失败记录。</div>
       <div v-else class="failure-list">
-        <div v-for="failure in overview.recentFailures" :key="`${failure.type}-${failure.resourceId}-${failure.createdAt}`" class="failure-row">
+        <div
+          v-for="failure in overview.recentFailures"
+          :key="`${failure.type}-${failure.resourceId}-${failure.createdAt}`"
+          class="failure-row"
+        >
           <span class="type">{{ failure.type }}</span>
           <span class="user">{{ failure.userName || '-' }}</span>
-          <span class="error">{{ failure.errorCode || 'FAILED' }}<em v-if="failure.errorMessage">{{ failure.errorMessage }}</em></span>
+          <span class="error"
+            >{{ failure.errorCode || 'FAILED'
+            }}<em v-if="failure.errorMessage">{{ failure.errorMessage }}</em></span
+          >
           <span class="time">{{ formatUtcTime(failure.createdAt) }}</span>
         </div>
       </div>

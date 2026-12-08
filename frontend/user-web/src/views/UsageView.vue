@@ -67,7 +67,7 @@ async function loadQuota() {
 async function loadSummary() {
   try {
     const { data } = await api.get<ApiResult<UsageSummary>>('/usage/summary', {
-      params: { days: 7 },
+      params: { days: 7 }
     })
     summary.value = data.data
   } catch {
@@ -79,7 +79,7 @@ async function loadRecords() {
   loading.value = true
   try {
     const { data } = await api.get<ApiResult<PageResult<UsageRecord>>>('/usage/records', {
-      params: { page: page.value, pageSize },
+      params: { page: page.value, pageSize }
     })
     records.value = data.data.items
     total.value = data.data.total
@@ -161,9 +161,15 @@ onMounted(loadAll)
       </div>
 
       <div class="trend-totals">
-        <span><b>{{ (summary?.calls || 0).toLocaleString() }}</b> 调用</span>
-        <span><b>{{ (summary?.tokens || 0).toLocaleString() }}</b> tokens</span>
-        <span><b>{{ formatCost(summary?.cost) }}</b> 成本</span>
+        <span
+          ><b>{{ (summary?.calls || 0).toLocaleString() }}</b> 调用</span
+        >
+        <span
+          ><b>{{ (summary?.tokens || 0).toLocaleString() }}</b> tokens</span
+        >
+        <span
+          ><b>{{ formatCost(summary?.cost) }}</b> 成本</span
+        >
       </div>
 
       <div v-if="summary" class="bar-chart">
@@ -210,7 +216,9 @@ onMounted(loadAll)
       </div>
 
       <div v-if="loading && records.length === 0" class="empty">正在加载用量…</div>
-      <div v-else-if="records.length === 0" class="empty">还没有 AI 调用。去问答页问一个问题试试。</div>
+      <div v-else-if="records.length === 0" class="empty">
+        还没有 AI 调用。去问答页问一个问题试试。
+      </div>
 
       <div v-else class="usage-list">
         <div class="usage-head">

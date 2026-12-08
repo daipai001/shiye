@@ -1,4 +1,5 @@
-import { ApiError, parseApiResponse } from './api';
+import { ApiError } from './api-error';
+import { parseApiResponse } from './api-response';
 import { clearAuth, getSettings, updateTokens } from './storage';
 import type {
   ApiResult,
@@ -69,10 +70,7 @@ export async function authorizedFetch(
 }
 
 /** Background-only request; host permissions make it independent of page CORS. */
-export async function requestDirect<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
+export async function requestDirect<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await authorizedFetch(path, options);
   return parseApiResponse<T>(response);
 }
@@ -127,9 +125,10 @@ export async function streamChatDirect(
     if (response.status === 401) {
       await clearAuth();
     }
-    const errorPayload = (await response.json().catch(() => null)) as
-      | { message?: string; code?: number }
-      | null;
+    const errorPayload = (await response.json().catch(() => null)) as {
+      message?: string;
+      code?: number;
+    } | null;
     throw new ApiError(
       errorPayload?.message || `请求失败（${response.status}）`,
       response.status,

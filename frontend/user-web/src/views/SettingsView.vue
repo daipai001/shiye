@@ -31,7 +31,7 @@ const plugin = ref<PluginSettings>({
   defaultScope: 'ALL',
   defaultScopeId: null,
   shortcut: '',
-  siteBlacklist: [],
+  siteBlacklist: []
 })
 const blacklistText = ref('')
 const folders = ref<BookmarkFolder[]>([])
@@ -48,7 +48,7 @@ async function load() {
       api.get<ApiResult<UserSummary>>('/users/me'),
       api.get<ApiResult<PluginSettings>>('/users/me/plugin-settings'),
       api.get<ApiResult<{ items: BookmarkFolder[] }>>('/bookmark-folders'),
-      api.get<ApiResult<{ items: Tag[] }>>('/tags'),
+      api.get<ApiResult<{ items: Tag[] }>>('/tags')
     ])
     profile.value = meResponse.data.data
     displayName.value = meResponse.data.data.displayName
@@ -74,7 +74,7 @@ async function saveProfile() {
   try {
     const { data } = await api.patch<ApiResult<UserSummary>>('/users/me', {
       displayName: displayName.value.trim(),
-      avatarUrl: avatarUrl.value.trim() || null,
+      avatarUrl: avatarUrl.value.trim() || null
     })
     profile.value = data.data
     auth.updateUser(data.data)
@@ -111,7 +111,7 @@ async function changePassword() {
   try {
     await api.post('/users/me/password', {
       oldPassword: oldPassword.value,
-      newPassword: newPassword.value,
+      newPassword: newPassword.value
     })
     ElMessage.success('密码已修改，请重新登录')
     auth.clear()
@@ -155,8 +155,8 @@ async function deleteAccount() {
         confirmButtonText: '永久注销',
         cancelButtonText: '取消',
         type: 'warning',
-        inputValidator: (input) => (input ? true : '请输入密码'),
-      },
+        inputValidator: (input) => (input ? true : '请输入密码')
+      }
     )
     deleting.value = true
     await api.post('/account/delete', { password: value })
@@ -183,13 +183,12 @@ async function savePlugin() {
       ballEnabled: plugin.value.ballEnabled,
       defaultMode: plugin.value.defaultMode,
       defaultScope: plugin.value.defaultScope,
-      defaultScopeId: plugin.value.defaultScope === 'ALL'
-        ? null : plugin.value.defaultScopeId,
+      defaultScopeId: plugin.value.defaultScope === 'ALL' ? null : plugin.value.defaultScopeId,
       shortcut: plugin.value.shortcut || null,
       siteBlacklist: blacklistText.value
         .split(/\r?\n/)
         .map((item) => item.trim())
-        .filter(Boolean),
+        .filter(Boolean)
     })
     plugin.value = data.data
     blacklistText.value = (data.data.siteBlacklist || []).join('\n')
@@ -222,7 +221,9 @@ onMounted(load)
             <div class="eyebrow">ACCOUNT</div>
             <h2>账户资料</h2>
           </div>
-          <el-button type="primary" :loading="savingProfile" @click="saveProfile">保存资料</el-button>
+          <el-button type="primary" :loading="savingProfile" @click="saveProfile"
+            >保存资料</el-button
+          >
         </div>
         <div class="form-grid">
           <div class="field">
@@ -301,11 +302,13 @@ onMounted(load)
             <strong>注销账号</strong>
             <p>永久删除账号和个人数据，所有设备退出登录。团队 OWNER 需先转让或解散团队。</p>
           </div>
-          <el-button type="danger" plain :loading="deleting" @click="deleteAccount">注销账号</el-button>
+          <el-button type="danger" plain :loading="deleting" @click="deleteAccount"
+            >注销账号</el-button
+          >
         </div>
         <p class="hint">
-          注销保留不含个人身份的全站/团队聚合用量、管理员审计和备份，按保留策略自然过期。
-          查看 <router-link to="/privacy">隐私政策</router-link> 和
+          注销保留不含个人身份的全站/团队聚合用量、管理员审计和备份，按保留策略自然过期。 查看
+          <router-link to="/privacy">隐私政策</router-link> 和
           <router-link to="/terms">服务条款</router-link>。
         </p>
       </section>
@@ -333,11 +336,7 @@ onMounted(load)
           </div>
           <div class="field">
             <label>默认范围</label>
-            <el-select
-              v-model="plugin.defaultScope"
-              style="width: 100%"
-              @change="onScopeChange"
-            >
+            <el-select v-model="plugin.defaultScope" style="width: 100%" @change="onScopeChange">
               <el-option label="全部资料" value="ALL" />
               <el-option label="按文件夹" value="FOLDER" />
               <el-option label="按标签" value="TAG" />
@@ -367,12 +366,7 @@ onMounted(load)
               placeholder="选择标签"
               style="width: 100%"
             >
-              <el-option
-                v-for="tag in tags"
-                :key="tag.id"
-                :label="tag.name"
-                :value="tag.id"
-              />
+              <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="tag.id" />
             </el-select>
           </div>
           <div class="field">

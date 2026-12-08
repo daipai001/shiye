@@ -30,10 +30,8 @@ async function load() {
         page: page.value,
         pageSize,
         action: action.value.trim() || undefined,
-        teamId: Number.isFinite(numericTeamId) && numericTeamId > 0
-          ? numericTeamId
-          : undefined,
-      },
+        teamId: Number.isFinite(numericTeamId) && numericTeamId > 0 ? numericTeamId : undefined
+      }
     })
     items.value = data.data.items
     total.value = data.data.total
@@ -106,7 +104,9 @@ onMounted(load)
           <span class="muted">{{ formatUtcTime(item.createdAt) }}</span>
           <span>{{ item.teamName || item.teamId }}</span>
           <span>{{ item.operatorEmail || item.operatorId }}</span>
-          <span><b>{{ item.action }}</b></span>
+          <span
+            ><b>{{ item.action }}</b></span
+          >
           <span>
             {{ item.targetType || '-' }}
             <em v-if="item.targetId"> #{{ item.targetId }}</em>
@@ -132,12 +132,24 @@ onMounted(load)
 
     <el-dialog v-model="detailVisible" title="团队审计详情" width="620px">
       <template v-if="selected">
-        <div class="detail-row"><span>动作</span><b>{{ selected.action }}</b></div>
-        <div class="detail-row"><span>团队</span><b>{{ selected.teamName || selected.teamId }}</b></div>
-        <div class="detail-row"><span>操作人</span><b>{{ selected.operatorEmail || selected.operatorId }}</b></div>
-        <div class="detail-row"><span>对象</span><b>{{ selected.targetType }} {{ selected.targetId || '' }}</b></div>
-        <div class="detail-row"><span>IP</span><b>{{ selected.ip || '-' }}</b></div>
-        <div class="detail-row"><span>User-Agent</span><b>{{ selected.userAgent || '-' }}</b></div>
+        <div class="detail-row">
+          <span>动作</span><b>{{ selected.action }}</b>
+        </div>
+        <div class="detail-row">
+          <span>团队</span><b>{{ selected.teamName || selected.teamId }}</b>
+        </div>
+        <div class="detail-row">
+          <span>操作人</span><b>{{ selected.operatorEmail || selected.operatorId }}</b>
+        </div>
+        <div class="detail-row">
+          <span>对象</span><b>{{ selected.targetType }} {{ selected.targetId || '' }}</b>
+        </div>
+        <div class="detail-row">
+          <span>IP</span><b>{{ selected.ip || '-' }}</b>
+        </div>
+        <div class="detail-row">
+          <span>User-Agent</span><b>{{ selected.userAgent || '-' }}</b>
+        </div>
         <pre class="detail-json">{{ detailText(selected.detail) }}</pre>
       </template>
     </el-dialog>

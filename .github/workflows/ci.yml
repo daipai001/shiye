@@ -18,9 +18,16 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Maven tests
+      - name: Maven tests + JaCoCo
         working-directory: backend
-        run: mvn -B test
+        run: mvn -B verify
+      - name: Upload JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports
+          path: backend/**/target/site/jacoco
+          if-no-files-found: warn
       - name: Check Node test scripts
         run: |
           node --check scripts/load-test.mjs
@@ -42,6 +49,15 @@ jobs:
       - name: Install
         working-directory: frontend/${{ matrix.app }}
         run: npm ci
+      - name: Lint
+        working-directory: frontend/${{ matrix.app }}
+        run: npm run lint
+      - name: Format check
+        working-directory: frontend/${{ matrix.app }}
+        run: npm run format:check
+      - name: Unit tests
+        working-directory: frontend/${{ matrix.app }}
+        run: npm run test
       - name: Build
         working-directory: frontend/${{ matrix.app }}
         run: npm run build
@@ -61,6 +77,15 @@ jobs:
       - name: Type check
         working-directory: frontend/user-extension-wxt
         run: npm run compile
+      - name: Lint
+        working-directory: frontend/user-extension-wxt
+        run: npm run lint
+      - name: Format check
+        working-directory: frontend/user-extension-wxt
+        run: npm run format:check
+      - name: Unit tests
+        working-directory: frontend/user-extension-wxt
+        run: npm run test
       - name: Build Chrome / Edge
         working-directory: frontend/user-extension-wxt
         run: npm run build
