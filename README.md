@@ -2,6 +2,48 @@
 
 [![CI](https://github.com/daipai001/shiye/actions/workflows/ci.yml/badge.svg)](https://github.com/daipai001/shiye/actions/workflows/ci.yml)
 [![CD](https://github.com/daipai001/shiye/actions/workflows/cd.yml/badge.svg)](https://github.com/daipai001/shiye/actions/workflows/cd.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> Turn browser bookmarks into a searchable, citation-backed AI knowledge base.
+
+**Live:** https://shiye.myhyw.asia · **Admin:** https://admin.myhyw.asia
+
+## Architecture
+
+```mermaid
+flowchart LR
+  WEB[Vue 3 User Web] --> EDGE[Nginx / Caddy TLS]
+  EXT[WXT Browser Extension] --> EDGE
+  ADMIN[Vue 3 Admin Web] --> EDGE
+  EDGE --> UAPI[Spring Boot user-api]
+  EDGE --> AAPI[Spring Boot admin-api]
+  UAPI --> MYSQL[(MySQL 8)]
+  AAPI --> MYSQL
+  UAPI --> REDIS[(Redis Stack)]
+  AAPI --> REDIS
+  UAPI --> AI[DeepSeek / BGE-M3 / Rerank]
+  UAPI --> STORAGE[(Uploads)]
+  UAPI -. SSE .-> WEB
+  UAPI -. SSE .-> EXT
+```
+
+## English overview
+
+ShiYe is a self-hosted AI knowledge base built from browser bookmarks. It captures or imports pages, extracts and chunks content, builds embeddings, and answers questions with inline citations. A browser extension adds a floating assistant on any page; teams, quotas, usage accounting, and an admin console make it operable beyond a demo.
+
+- **Front ends:** Vue 3 + TypeScript user web, WXT extension for Chrome/Edge/Firefox, Vue 3 admin console
+- **Backends:** Spring Boot 3 + Java 21, `user-api` and `admin-api`
+- **Retrieval:** BGE-M3 embeddings, MySQL ngram full-text, RRF fusion, optional BGE reranker
+- **Streaming:** SSE events for meta / citation / delta / usage / done / error
+- **Platform:** MySQL 8, Redis Stack, Docker Compose, Prometheus, Alertmanager, GitHub Actions
+- **Quality:** 158 backend tests (28 API controller tests), 33 frontend tests, Playwright E2E, load tests, RAG evaluation
+- **Operations:** team spaces, token/cost quotas, usage reservations, audit retention, encrypted backups
+
+Quick start: see [`README`](README.md), [`docs/requirements.md`](docs/requirements.md), and [`deploy/README.md`](deploy/README.md). Licensed under the [MIT License](LICENSE).
+
+---
+
+## 中文文档
 
 > 收藏不是终点，能问才是。
 
