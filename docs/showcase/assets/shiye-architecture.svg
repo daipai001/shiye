@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#151515" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto">
+      <path d="M0,0 L14,7 L0,14 Z" fill="#151515"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto">
+      <path d="M0,0 L14,7 L0,14 Z" fill="#0F766E"/>
+    </marker>
+    <style>
+      .title { font: 750 46px 'Segoe UI', Arial, sans-serif; fill: #151515; }
+      .subtitle { font: 400 20px 'Segoe UI', Arial, sans-serif; fill: #6B6B66; }
+      .label { font: 700 13px 'Segoe UI', Arial, sans-serif; fill: #8A8A82; letter-spacing: 2px; }
+      .box-title { font: 700 21px 'Segoe UI', Arial, sans-serif; fill: #151515; }
+      .box-text { font: 400 16px 'Segoe UI', Arial, sans-serif; fill: #5F5F58; }
+      .light-title { font: 700 21px 'Segoe UI', Arial, sans-serif; fill: #FFFFFF; }
+      .light-text { font: 400 16px 'Segoe UI', Arial, sans-serif; fill: #C9C9C1; }
+      .inner-title { font: 700 16px 'Segoe UI', Arial, sans-serif; fill: #151515; }
+      .inner-text { font: 400 13px 'Segoe UI', Arial, sans-serif; fill: #6B6B66; }
+      .edge { stroke: #151515; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .sse { stroke: #0F766E; stroke-width: 2.5; stroke-dasharray: 8 7; fill: none; marker-end: url(#arrow-teal); }
+      .note { font: 600 14px 'Segoe UI', Arial, sans-serif; fill: #6B6B66; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="#F7F5EF"/>
+  <circle cx="1510" cy="70" r="190" fill="#99F6E4" opacity="0.22"/>
+  <rect x="80" y="88" width="160" height="8" rx="4" fill="#0F766E"/>
+
+  <text x="80" y="86" class="title">ShiYe · Architecture</text>
+  <text x="80" y="124" class="subtitle">Browser bookmarks → searchable, citation-backed AI knowledge base</text>
+  <text x="1200" y="82" class="note">MIT · Spring Boot 3 · Vue 3 · WXT</text>
+
+  <text x="80" y="178" class="label">CLIENTS</text>
+  <text x="440" y="178" class="label">EDGE</text>
+  <text x="720" y="178" class="label">APPLICATION</text>
+  <text x="1210" y="178" class="label">DATA &amp; AI</text>
+
+  <g filter="url(#shadow)">
+    <rect x="80" y="198" width="320" height="108" rx="22" fill="#FFFFFF" stroke="#E4E1D8"/>
+    <rect x="80" y="198" width="10" height="108" rx="5" fill="#0F766E"/>
+    <text x="112" y="234" class="box-title">Vue 3 User Web</text>
+    <text x="112" y="264" class="box-text">library · chat · teams · usage</text>
+
+    <rect x="80" y="328" width="320" height="108" rx="22" fill="#FFFFFF" stroke="#E4E1D8"/>
+    <rect x="80" y="328" width="10" height="108" rx="5" fill="#14B8A6"/>
+    <text x="112" y="364" class="box-title">WXT Browser Extension</text>
+    <text x="112" y="394" class="box-text">Chrome / Edge / Firefox · Shadow DOM</text>
+
+    <rect x="80" y="458" width="320" height="108" rx="22" fill="#FFFFFF" stroke="#E4E1D8"/>
+    <rect x="80" y="458" width="10" height="108" rx="5" fill="#151515"/>
+    <text x="112" y="494" class="box-title">Vue 3 Admin Web</text>
+    <text x="112" y="524" class="box-text">users · teams · usage · audit · RAG eval</text>
+
+    <rect x="440" y="300" width="230" height="190" rx="24" fill="#151515"/>
+    <text x="470" y="344" class="light-title">Nginx / Caddy</text>
+    <text x="470" y="378" class="light-text">TLS termination</text>
+    <text x="470" y="403" class="light-text">SPA static assets</text>
+    <text x="470" y="428" class="light-text">API reverse proxy</text>
+    <text x="470" y="453" class="light-text">SSE buffering off</text>
+
+    <rect x="720" y="198" width="430" height="560" rx="26" fill="#FFFFFF" stroke="#E4E1D8"/>
+    <text x="750" y="236" class="box-title">Spring Boot 3 APIs</text>
+    <text x="750" y="260" class="box-text">user-api + admin-api · Java 21 · MyBatis</text>
+
+    <rect x="748" y="286" width="374" height="178" rx="16" fill="#F0FDFA" stroke="#99F6E4"/>
+    <text x="768" y="316" class="inner-title">shiye-user-api</text>
+    <text x="768" y="342" class="inner-text">auth · bookmarks · articles · chat · teams</text>
+    <text x="768" y="366" class="inner-text">ingest worker · chunking · embeddings · SSE</text>
+    <text x="768" y="390" class="inner-text">usage reservations · quota · account export</text>
+    <text x="768" y="414" class="inner-text">BGE-M3 + MySQL fulltext + RRF + rerank</text>
+    <text x="768" y="438" class="inner-text">Redis Stack vector / fetch pipeline</text>
+
+    <rect x="748" y="486" width="374" height="150" rx="16" fill="#F7F5EF"/>
+    <text x="768" y="516" class="inner-title">shiye-admin-api</text>
+    <text x="768" y="542" class="inner-text">users · teams · usage · imports · ingest tasks</text>
+    <text x="768" y="566" class="inner-text">models · settings · audit · RAG evaluation</text>
+    <text x="768" y="590" class="inner-text">role-based admin access · audit retention</text>
+    <text x="768" y="614" class="inner-text">CSV exports · quota operations</text>
+
+    <text x="750" y="700" class="inner-text">MySQL 8 · Redis Stack · Docker Compose · Prometheus · GitHub Actions</text>
+
+    <rect x="1210" y="198" width="310" height="98" rx="18" fill="#151515"/>
+    <text x="1238" y="234" class="light-title">MySQL 8</text>
+    <text x="1238" y="262" class="light-text">users · articles · chunks · usage</text>
+
+    <rect x="1210" y="316" width="310" height="118" rx="18" fill="#FFFFFF" stroke="#E4E1D8"/>
+    <text x="1238" y="352" class="box-title">Redis Stack</text>
+    <text x="1238" y="380" class="box-text">cache · rate limits · vector index</text>
+    <text x="1238" y="404" class="box-text">RediSearch HNSW (optional)</text>
+
+    <rect x="1210" y="454" width="310" height="98" rx="18" fill="#FFFFFF" stroke="#E4E1D8"/>
+    <text x="1238" y="490" class="box-title">Uploads</text>
+    <text x="1238" y="518" class="box-text">PDF · Markdown · TXT · OCR images</text>
+
+    <rect x="1210" y="572" width="310" height="118" rx="18" fill="#F0FDFA" stroke="#99F6E4"/>
+    <text x="1238" y="608" class="box-title">AI providers</text>
+    <text x="1238" y="636" class="box-text">DeepSeek chat · BGE-M3 embeddings</text>
+    <text x="1238" y="660" class="box-text">BGE reranker · optional OCR</text>
+
+    <rect x="1210" y="710" width="310" height="70" rx="18" fill="#FFFFFF" stroke="#E4E1D8"/>
+    <text x="1238" y="740" class="box-title">SSE stream</text>
+    <text x="1238" y="764" class="box-text">meta · citation · delta · usage · done</text>
+  </g>
+
+  <path d="M400 300 L436 360" class="edge"/>
+  <path d="M400 382 L436 390" class="edge"/>
+  <path d="M400 512 L436 465" class="edge"/>
+  <path d="M670 350 L716 350" class="edge"/>
+  <path d="M670 440 L716 560" class="edge"/>
+  <path d="M1150 360 L1206 247" class="edge"/>
+  <path d="M1150 400 L1206 375" class="edge"/>
+  <path d="M1150 520 L1206 503" class="edge"/>
+  <path d="M1150 600 L1206 630" class="edge"/>
+
+  <path d="M748 340 C520 170 300 150 240 198" class="sse"/>
+  <text x="505" y="188" class="note" fill="#0F766E">SSE</text>
+
+  <text x="676" y="337" class="note">JWT</text>
+  <text x="676" y="452" class="note">admin JWT</text>
+  <text x="1156" y="235" class="note">SQL</text>
+  <text x="1156" y="420" class="note">cache / vectors</text>
+
+  <text x="80" y="836" class="note">github.com/daipai001/shiye</text>
+  <text x="80" y="862" class="note">shiye.myhyw.asia · Java 21 · Spring Boot 3 · Vue 3 · WXT · MySQL 8 · Redis Stack</text>
+  <text x="1250" y="850" class="note">Portfolio architecture · 2026</text>
+</svg>

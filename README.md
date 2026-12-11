@@ -27,6 +27,10 @@ flowchart LR
   UAPI -. SSE .-> EXT
 ```
 
+![ShiYe architecture](docs/showcase/assets/shiye-architecture.png)
+
+<sub>PNG fallback for platforms that do not render Mermaid. Vector source: [`shiye-architecture.svg`](docs/showcase/assets/shiye-architecture.svg).</sub>
+
 ## English overview
 
 ShiYe is a self-hosted AI knowledge base built from browser bookmarks. It captures or imports pages, extracts and chunks content, builds embeddings, and answers questions with inline citations. A browser extension adds a floating assistant on any page; teams, quotas, usage accounting, and an admin console make it operable beyond a demo.
@@ -36,7 +40,7 @@ ShiYe is a self-hosted AI knowledge base built from browser bookmarks. It captur
 - **Retrieval:** BGE-M3 embeddings, MySQL ngram full-text, RRF fusion, optional BGE reranker
 - **Streaming:** SSE events for meta / citation / delta / usage / done / error
 - **Platform:** MySQL 8, Redis Stack, Docker Compose, Prometheus, Alertmanager, GitHub Actions
-- **Quality:** 158 backend tests (28 API controller tests), 33 frontend tests, Playwright E2E, load tests, RAG evaluation
+- **Quality:** 180 backend tests (50 API controller tests), 33 frontend tests, Playwright E2E, load tests, RAG evaluation
 - **Operations:** team spaces, token/cost quotas, usage reservations, audit retention, encrypted backups
 
 Quick start: see [`README`](README.md), [`docs/requirements.md`](docs/requirements.md), and [`deploy/README.md`](deploy/README.md). Licensed under the [MIT License](LICENSE).

@@ -25,12 +25,15 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -117,5 +120,62 @@ class TeamControllerTest {
                 .andExpect(jsonPath("$.code").value(0));
 
         verify(dissolveService).dissolve(7L, 3L);
+    }
+
+    @Test
+    void updateMemberRoleDelegates() throws Exception {
+        mockMvc.perform(put("/api/v1/teams/3/members/9")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role":"ADMIN"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        verify(teamService).updateMember(eq(7L), eq(3L), eq(9L), any());
+    }
+
+    @Test
+    void updateMemberRejectsInvalidRole() throws Exception {
+        mockMvc.perform(put("/api/v1/teams/3/members/9")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role":"OWNER"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40001));
+
+        verifyNoInteractions(teamService);
+    }
+
+    @Test
+    void removeMemberDelegates() throws Exception {
+        mockMvc.perform(delete("/api/v1/teams/3/members/9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        verify(teamService).removeMember(7L, 3L, 9L);
+    }
+
+    @Test
+    void transferOwnershipDelegates() throws Exception {
+        mockMvc.perform(post("/api/v1/teams/3/transfer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"userId":9}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        verify(teamService).transferOwner(7L, 3L, 9L);
+    }
+
+    @Test
+    void leaveTeamDelegates() throws Exception {
+        mockMvc.perform(post("/api/v1/teams/3/leave"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        verify(teamService).leave(7L, 3L);
     }
 }
