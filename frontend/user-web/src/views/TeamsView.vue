@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import { useTeamsView } from '../composables/useTeamsView'
 import { formatUtcTime } from '../utils/time'
+import TeamMembersSection from '../components/TeamMembersSection.vue'
 
 const {
   auth,
@@ -137,48 +138,17 @@ onMounted(() => loadTeams())
           </div>
         </div>
 
-        <div class="member-head">
-          <div>
-            <div class="eyebrow">MEMBERS</div>
-            <h3>成员</h3>
-          </div>
-          <div v-if="canManage" class="member-actions-head">
-            <el-button size="small" @click="openInvite">邀请码</el-button>
-            <el-button size="small" type="primary" @click="openMemberDialog"> 添加成员 </el-button>
-          </div>
-        </div>
-
-        <div class="member-list">
-          <div v-for="member in detail.members" :key="member.userId" class="member-row">
-            <div class="member-main">
-              <b>
-                {{ member.displayName || member.email }}
-                <em v-if="member.userId === auth.user?.id">你</em>
-              </b>
-              <span>{{ member.email }}</span>
-            </div>
-            <span :class="roleClass(member.role)">{{ roleLabel(member.role) }}</span>
-            <span class="member-joined">{{ formatUtcTime(member.joinedAt) }}</span>
-            <div class="member-actions">
-              <template
-                v-if="canManage && member.role !== 'OWNER' && member.userId !== auth.user?.id"
-              >
-                <el-select
-                  v-if="isOwner"
-                  :model-value="member.role"
-                  size="small"
-                  class="role-select"
-                  @change="(value: 'ADMIN' | 'MEMBER') => changeRole(member, value)"
-                >
-                  <el-option label="管理员" value="ADMIN" />
-                  <el-option label="成员" value="MEMBER" />
-                </el-select>
-                <el-button v-if="isOwner" text @click="transferOwner(member)">转让</el-button>
-                <el-button text type="danger" @click="removeMember(member)">移除</el-button>
-              </template>
-            </div>
-          </div>
-        </div>
+        <TeamMembersSection
+          :members="detail.members"
+          :current-user-id="auth.user?.id"
+          :can-manage="canManage"
+          :is-owner="isOwner"
+          @open-invite="openInvite"
+          @open-add-member="openMemberDialog"
+          @change-role="changeRole"
+          @transfer-owner="transferOwner"
+          @remove-member="removeMember"
+        />
 
         <div class="taxonomy-head">
           <div>
@@ -389,4 +359,5 @@ onMounted(() => loadTeams())
   </div>
 </template>
 
+<style scoped src="../styles/team-shared.css"></style>
 <style scoped src="./teams-view.css"></style>

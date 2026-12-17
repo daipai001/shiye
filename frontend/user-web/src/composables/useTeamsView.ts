@@ -12,6 +12,7 @@ import type {
   TeamInvite,
   TeamMember
 } from '../api/types'
+import { roleClass, roleLabel } from '../utils/teamDisplay'
 
 export function useTeamsView() {
   const auth = useAuthStore()
@@ -64,16 +65,6 @@ export function useTeamsView() {
     () => selected.value?.myRole === 'OWNER' || selected.value?.myRole === 'ADMIN'
   )
   const isOwner = computed(() => selected.value?.myRole === 'OWNER')
-
-  function roleLabel(role: string) {
-    if (role === 'OWNER') return '所有者'
-    if (role === 'ADMIN') return '管理员'
-    return '成员'
-  }
-
-  function roleClass(role: string) {
-    return `role-${role.toLowerCase()}`
-  }
 
   async function loadTeams(preferId?: string) {
     await teamStore.load()

@@ -150,16 +150,6 @@
   color: var(--faint);
   font-style: normal;
 }
-.member-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 8px;
-}
-.member-actions-head {
-  display: flex;
-  gap: 6px;
-}
 .invite-code-row {
   display: flex;
   align-items: center;
@@ -175,87 +165,6 @@
   font-size: 18px;
   letter-spacing: 0.12em;
   color: var(--ink);
-}
-.member-head h3 {
-  margin: 2px 0 0;
-  font-size: 16px;
-}
-.member-list {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.member-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) 0.7fr 0.9fr 1fr;
-  gap: 10px;
-  align-items: center;
-  padding: 10px 12px;
-  border-bottom: 1px solid #f1f0ec;
-  font-size: 10px;
-}
-.member-row:last-child {
-  border-bottom: 0;
-}
-.member-main b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
-  font-size: 11px;
-}
-.member-main b em {
-  border-radius: 999px;
-  background: #f1f0ec;
-  color: var(--muted);
-  font-size: 8.5px;
-  font-style: normal;
-  padding: 1px 6px;
-}
-.member-main span {
-  display: block;
-  color: var(--faint);
-  font-size: 9.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.member-joined {
-  color: var(--faint);
-  font-size: 9.5px;
-}
-.member-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.role-select {
-  width: 92px;
-}
-.role-owner,
-.role-admin,
-.role-member {
-  display: inline-block;
-  width: fit-content;
-  border-radius: 999px;
-  padding: 1px 7px;
-  font-size: 8.5px;
-  font-style: normal;
-  font-weight: 700;
-}
-.role-owner {
-  background: #1c1c1a;
-  color: #fff;
-}
-.role-admin {
-  background: #f4f7fb;
-  color: #2f5d8a;
-}
-.role-member {
-  background: #f1f0ec;
-  color: var(--muted);
 }
 .empty-detail {
   min-height: 220px;
@@ -292,11 +201,5 @@
   }
   .quota-grid {
     grid-template-columns: 1fr;
-  }
-  .member-row {
-    grid-template-columns: minmax(0, 1.4fr) 0.8fr 0.9fr;
-  }
-  .member-joined {
-    display: none;
   }
 }
