@@ -1,0 +1,137 @@
+.usage-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.usage-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.usage-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.usage-card b {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  margin: 4px 0 2px;
+}
+.usage-card b.small-value {
+  font-size: 16px;
+  margin-top: 10px;
+}
+.usage-card small {
+  color: var(--faint);
+  font-size: 10px;
+}
+.usage-card em {
+  display: block;
+  color: var(--faint);
+  font-size: 9.5px;
+  font-style: normal;
+  margin-top: 4px;
+  text-align: right;
+}
+.bar {
+  height: 5px;
+  background: #ecebe6;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 9px;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: 999px;
+}
+.empty {
+  border: 1px dashed #d7d4cc;
+  border-radius: 9px;
+  padding: 28px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.usage-list {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.usage-head,
+.usage-row {
+  display: grid;
+  grid-template-columns: 1.35fr 0.8fr 1.1fr 0.7fr 0.7fr 0.7fr 0.6fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 10.5px;
+}
+.usage-head {
+  background: #fbfbf9;
+  color: var(--faint);
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.usage-row {
+  color: var(--muted);
+  border-bottom: 1px solid #f1f0ec;
+}
+.usage-row:last-child {
+  border-bottom: 0;
+}
+.usage-row .time {
+  color: var(--faint);
+}
+.usage-row .model {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  background: #f1f0ec;
+  color: var(--muted);
+}
+.status.success {
+  color: #16794f;
+  background: #f4fbf8;
+}
+.status.failed {
+  color: #b3372f;
+  background: #fdf7f6;
+}
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+@media (max-width: 960px) {
+  .usage-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .usage-head,
+  .usage-row {
+    grid-template-columns: 1.3fr 0.8fr 1fr 0.7fr 0.7fr;
+  }
+  .usage-head span:nth-child(6),
+  .usage-head span:nth-child(7),
+  .usage-row span:nth-child(6),
+  .usage-row span:nth-child(7) {
+    display: none;
+  }
+}
