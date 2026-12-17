@@ -1,0 +1,106 @@
+.empty {
+  margin: 0;
+  border: 1px dashed #d7d4cc;
+  border-radius: 9px;
+  padding: 30px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.empty.compact {
+  padding: 18px;
+}
+
+.tag-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--muted);
+  background: #faf9f6;
+}
+
+.tag-chip.removable {
+  cursor: pointer;
+}
+
+.tag-chip.removable b {
+  margin-left: 4px;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+.folder-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.folder-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed #d7d4cc;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 9.5px;
+  line-height: 1.6;
+  color: var(--faint);
+  background: #fbfbf9;
+}
+
+.folder-chip.removable {
+  cursor: pointer;
+}
+
+.folder-chip.removable b {
+  margin-left: 4px;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+.badge {
+  border: 1px solid var(--line);
+  background: #f1f0ec;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge.ready {
+  color: #16794f;
+  background: #f4fbf8;
+  border-color: #c9efe1;
+}
+
+.badge.failed {
+  color: #b3372f;
+  background: #fdf7f6;
+  border-color: #eed4d1;
+}
+
+.badge.pending,
+.badge.parsing,
+.badge.chunking,
+.badge.embedding,
+.badge.running {
+  color: var(--primary);
+  background: #f7f7fe;
+  border-color: #deddf8;
+}

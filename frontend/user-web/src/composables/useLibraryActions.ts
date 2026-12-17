@@ -2,7 +2,7 @@ import { ref, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../api/client'
 import { useTeamStore } from '../stores/teams'
-import { formatUtcTime } from '../utils/time'
+import { badgeClass, formatTime, statusLabel, tagStyle } from '../utils/articleDisplay'
 import type {
   ApiResult,
   ArticleChunk,
@@ -62,42 +62,6 @@ export function useLibraryActions(library: LibraryActionsContext, inputs: Upload
   const shareArticle = ref<ArticleSummary | null>(null)
   const shareTeamId = ref('')
   const sharing = ref(false)
-
-  const statusText: Record<string, string> = {
-    PENDING: '排队中',
-    PARSING: '解析中',
-    CHUNKING: '切片中',
-    EMBEDDING: '向量化中',
-    READY: '已索引',
-    FAILED: '失败',
-    RUNNING: '处理中',
-    PAUSED: '已暂停',
-    DONE: '已完成',
-    CANCELLED: '已取消'
-  }
-
-  function statusLabel(status: string) {
-    return statusText[status] || status
-  }
-
-  function badgeClass(status: string) {
-    return `badge ${status.toLowerCase()}`
-  }
-
-  function formatTime(value?: string | null) {
-    return formatUtcTime(value)
-  }
-
-  function tagStyle(tag: Tag) {
-    if (!tag.color) {
-      return {}
-    }
-    return {
-      color: tag.color,
-      borderColor: `${tag.color}55`,
-      background: `${tag.color}14`
-    }
-  }
 
   function openShare(article: ArticleSummary) {
     shareArticle.value = article
