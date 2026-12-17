@@ -40,7 +40,7 @@ ShiYe is a self-hosted AI knowledge base built from browser bookmarks. It captur
 - **Retrieval:** BGE-M3 embeddings, MySQL ngram full-text, RRF fusion, optional BGE reranker
 - **Streaming:** SSE events for meta / citation / delta / usage / done / error
 - **Platform:** MySQL 8, Redis Stack, Docker Compose, Prometheus, Alertmanager, GitHub Actions
-- **Quality:** 346 backend tests (JaCoCo instruction: common 73.1%, user-api 58.6%, admin-api 59.7%), 33 frontend tests, Playwright E2E, load tests, RAG evaluation
+- **Quality:** 428 backend tests (JaCoCo instruction: common 73.1%, user-api 75.7%, admin-api 59.7%), 33 frontend tests, Playwright E2E, load tests, RAG evaluation
 - **Operations:** team spaces, token/cost quotas, usage reservations, audit retention, encrypted backups
 
 Quick start: see [`README`](README.md), [`docs/requirements.md`](docs/requirements.md), and [`deploy/README.md`](deploy/README.md). Licensed under the [MIT License](LICENSE).
