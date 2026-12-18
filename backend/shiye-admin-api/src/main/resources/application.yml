@@ -40,6 +40,8 @@ management:
       application: ${spring.application.name}
 
 shiye:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:15174,http://127.0.0.1:15174}
   http:
     # 只有这些直连代理可携带 X-Forwarded-For；默认仅本机回环
     trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1/32,::1/128}
