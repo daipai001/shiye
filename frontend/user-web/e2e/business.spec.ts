@@ -72,4 +72,46 @@ test.describe('business flow', () => {
     await page.getByRole('button', { name: '永久注销' }).click()
     await expect(page).toHaveURL(/\/login/, { timeout: 20_000 })
   })
+
+  test('usage trend panel and teams member section smoke', async ({ page }) => {
+    const email = `pages-e2e-${Date.now()}-${Math.floor(Math.random() * 10000)}@shiye.local`
+    const password = 'E2ePassword123'
+    const teamName = `E2E 质量团队 ${Date.now() % 100000}`
+
+    await page.goto('/login')
+    await page.getByRole('button', { name: '注册', exact: true }).click()
+    await page.locator('form.auth-form input[type=text]').first().fill('E2E Smoke User')
+    await page.locator('form.auth-form input[type=email]').fill(email)
+    await page.locator('form.auth-form input[type=password]').nth(0).fill(password)
+    await page.locator('form.auth-form input[type=password]').nth(1).fill(password)
+    await page.locator('button.submit').click()
+    await expect(page).toHaveURL(/\/library/, { timeout: 20_000 })
+
+    await page.goto('/usage')
+    await expect(page.getByRole('heading', { name: '用量', level: 1 })).toBeVisible()
+    await expect(page.locator('.usage-card')).toHaveCount(4)
+    await expect(page.getByRole('heading', { name: '用量趋势' })).toBeVisible()
+    await expect(page.locator('.trend-panel .trend-totals')).toBeVisible()
+    await expect(page.locator('.trend-panel .bar-chart')).toBeVisible()
+    await expect(page.locator('.trend-panel .breakdowns')).toBeVisible()
+    await expect(page.locator('.trend-panel .muted').first()).toHaveText('暂无调用')
+
+    await page.goto('/teams')
+    await expect(page.getByRole('heading', { name: '团队', level: 1 })).toBeVisible()
+    await expect(page.getByText('还没有团队。新建一个团队，把需要共享的资料放进去。')).toBeVisible()
+    await page.getByRole('button', { name: '新建团队' }).click()
+    const dialog = page.locator('.el-dialog').filter({ hasText: '新建团队' })
+    await expect(dialog).toBeVisible()
+    await dialog.locator('input').first().fill(teamName)
+    await dialog.getByRole('button', { name: '创建' }).click()
+    await expect(page.locator('.team-detail h2')).toHaveText(teamName)
+
+    const memberRow = page.locator('.member-list .member-row')
+    await expect(memberRow).toHaveCount(1)
+    await expect(page.locator('.member-head h3')).toHaveText('成员')
+    await expect(memberRow.first().locator('.role-owner')).toHaveText('所有者')
+    await expect(memberRow.first().locator('.member-main em')).toHaveText('你')
+    await expect(page.getByRole('button', { name: '邀请码' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '添加成员' })).toBeVisible()
+  })
 })
